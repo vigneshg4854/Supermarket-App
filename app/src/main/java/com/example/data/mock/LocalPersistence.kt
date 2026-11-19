@@ -5,12 +5,17 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.core.model.Address
+import com.example.core.model.AgentAccessSettings
+import com.example.core.model.AgentConfirmationMode
 import com.example.core.model.AppLanguage
 import com.example.core.model.AuthSession
 import com.example.core.model.BasketItem
+import com.example.core.model.FulfillmentType
+import com.example.core.model.PaymentMethod
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
@@ -32,6 +37,11 @@ class LocalPersistence(private val context: Context) {
         val ADDRESSES_JSON = stringPreferencesKey("addresses_json")
         val SELECTED_ADDR_ID = stringPreferencesKey("selected_addr_id")
         val RECENT_SEARCHES_JSON = stringPreferencesKey("recent_searches_json")
+        val AGENT_ORDERING_ENABLED = booleanPreferencesKey("agent_ordering_enabled")
+        val AGENT_MAX_CAP_PAISE = intPreferencesKey("agent_max_cap_paise")
+        val AGENT_DEFAULT_FULFILLMENT = stringPreferencesKey("agent_default_fulfillment")
+        val AGENT_DEFAULT_PAYMENT = stringPreferencesKey("agent_default_payment")
+        val AGENT_CONFIRMATION_MODE = stringPreferencesKey("agent_confirmation_mode")
     }
 
     suspend fun loadLanguage(): Pair<AppLanguage, Boolean> {
@@ -189,6 +199,39 @@ class LocalPersistence(private val context: Context) {
         queries.forEach { arr.put(it) }
         context.ammanDataStore.edit { prefs ->
             prefs[Keys.RECENT_SEARCHES_JSON] = arr.toString()
+        }
+    }
+
+    suspend fun loadAgentSettings(): AgentAccessSettings {
+        val prefs = context.ammanDataStore.data.first()
+        val enabled = prefs[Keys.AGENT_ORDERING_ENABLED] ?: true
+        val rawCap = prefs[Keys.AGENT_MAX_CAP_PAISE] ?: 250000
+        val cap = if (rawCap <= 0) null else rawCap
+        val fulfillment = runCatching {
+            FulfillmentType.valueOf(prefs[Keys.AGENT_DEFAULT_FULFILLMENT] ?: FulfillmentType.DELIVERY.name)
+        }.getOrDefault(FulfillmentType.DELIVERY)
+        val payment = runCatching {
+            PaymentMethod.valueOf(prefs[Keys.AGENT_DEFAULT_PAYMENT] ?: PaymentMethod.COD.name)
+        }.getOrDefault(PaymentMethod.COD)
+        val mode = runCatching {
+            AgentConfirmationMode.valueOf(prefs[Keys.AGENT_CONFIRMATION_MODE] ?: AgentConfirmationMode.AUTO_PLACE.name)
+        }.getOrDefault(AgentConfirmationMode.AUTO_PLACE)
+        return AgentAccessSettings(
+            agentOrderingEnabled = enabled,
+            maxAutoOrderPaise = cap,
+            defaultFulfillmentType = fulfillment,
+            defaultPaymentMethod = payment,
+            confirmationMode = mode
+        )
+    }
+
+    suspend fun saveAgentSettings(settings: AgentAccessSettings) {
+        context.ammanDataStore.edit { prefs ->
+            prefs[Keys.AGENT_ORDERING_ENABLED] = settings.agentOrderingEnabled
+            prefs[Keys.AGENT_MAX_CAP_PAISE] = settings.maxAutoOrderPaise ?: 0
+            prefs[Keys.AGENT_DEFAULT_FULFILLMENT] = settings.defaultFulfillmentType.name
+            prefs[Keys.AGENT_DEFAULT_PAYMENT] = settings.defaultPaymentMethod.name
+            prefs[Keys.AGENT_CONFIRMATION_MODE] = settings.confirmationMode.name
         }
     }
 

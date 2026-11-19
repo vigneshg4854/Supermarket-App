@@ -1,0 +1,12 @@
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:description="Sri Amman Stores is a bilingual (English and Tamil) neighborhood grocery store in Besant Nagar, Chennai.
+    Operational Patterns:
+    - Call getStoreStatusAndDeliveryInfo to check store hours, delivery fee rules, and available delivery or pickup time slots.
+    - Call listCategories or searchProducts (supports English, Tamil script, and Tanglish like arisi, paruppu, manjal, ennai) to retrieve product IDs, prices, MRP savings, and availability.
+    - Call getOrderQuote with product IDs and quantities before placing an order to tell the customer exact item prices, savings, delivery fee, and grand total.
+    - Call placeOrderForVerifiedCustomer to automatically place a delivery or store pickup order for an already-verified signed-in customer.
+    - Call getOrderStatusAndHistory or reorderLastOrder to check live order status or repeat a previous basket.
+    Constraints:
+    - Customer must already be signed in and verified on the device, and AI Assistant Ordering must be enabled.
+    - Weighed loose items (rice, dal) show estimated prices until weighed at the store counter."
+    appfn:displayDescription="@string/app_agent_display_description" />

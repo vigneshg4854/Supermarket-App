@@ -943,6 +943,233 @@ class MockOrderRepository(
         )
     )
 
+    override fun quoteItemsForAgent(
+        items: List<AgentItemRequest>,
+        fulfillmentType: FulfillmentType
+    ): AgentQuoteResult {
+        val byId = catalogRepo.listedProducts.value.associateBy { it.id }
+        val settings = settingsRepo.settings.value
+        val simMode = settingsRepo.simulationMode.value
+        val session = authService.session.value
+        val addr = addressRepo.selectedAddress.value
+
+        val missingIds = mutableListOf<String>()
+        val unavailableIds = mutableListOf<String>()
+        val resolvedLines = mutableListOf<AgentQuoteLine>()
+
+        items.filter { it.quantity > 0 }.forEach { req ->
+            val p = byId[req.productId]
+            if (p == null) {
+                missingIds += req.productId
+            } else {
+                val clampedQty = req.quantity.coerceAtMost(p.maxQtyPerOrder)
+                val unitPaise = p.pricePaise
+                val mrpUnitPaise = maxOf(p.mrpPaise ?: unitPaise, unitPaise)
+                val lineSub = Money(unitPaise * clampedQty)
+                val lineMrp = Money(mrpUnitPaise * clampedQty)
+                val lineSav = Money((mrpUnitPaise - unitPaise) * clampedQty)
+                val weightLabel = if (p.isWeighed) formatWeightGrams(clampedQty * p.weighedStepGrams) else null
+                if (!p.availableToday) unavailableIds += p.id
+                resolvedLines += AgentQuoteLine(
+                    product = p,
+                    quantity = clampedQty,
+                    weightLabel = weightLabel,
+                    lineSubtotal = lineSub,
+                    lineMrp = lineMrp,
+                    lineSavings = lineSav,
+                    isAvailable = p.availableToday
+                )
+            }
+        }
+
+        val mrpTotalPaise = resolvedLines.sumOf { it.lineMrp.paise }
+        val subtotalPaise = resolvedLines.sumOf { it.lineSubtotal.paise }
+        val savingsPaise = resolvedLines.sumOf { it.lineSavings.paise }
+
+        val minPaise = settings.freeDeliveryMinPaise
+        val shortfallPaise = if (fulfillmentType == FulfillmentType.DELIVERY && subtotalPaise > 0 && subtotalPaise < minPaise) {
+            minPaise - subtotalPaise
+        } else 0
+        val isBelowMin = fulfillmentType == FulfillmentType.DELIVERY && subtotalPaise > 0 && shortfallPaise > 0
+
+        val deliveryFeePaise = when {
+            resolvedLines.isEmpty() -> 0
+            fulfillmentType == FulfillmentType.PICKUP -> 0
+            settings.belowMinimumRule == BelowMinimumRule.FREE_ALL -> 0
+            settings.belowMinimumRule == BelowMinimumRule.CHARGE_FEE && isBelowMin -> settings.deliveryFeePaise
+            else -> 0
+        }
+        val isBlockedByMin = fulfillmentType == FulfillmentType.DELIVERY &&
+            settings.belowMinimumRule == BelowMinimumRule.BLOCK &&
+            isBelowMin
+        val grandTotalPaise = subtotalPaise + deliveryFeePaise
+
+        val openCount = _orders.value.count { it.isOpen }
+        val blockReason = when {
+            !session.isSignedIn -> "Customer is not verified/signed in yet"
+            session.isBlocked -> "Ordering is paused for this phone number"
+            settings.maintenanceMode -> "Store is temporarily under maintenance"
+            simMode == ScreenSimulationMode.OFFLINE -> "Device is offline"
+            !settings.isOpenNow -> "Sri Amman Stores is currently closed (${settings.openFrom} – ${settings.openTo})"
+            settings.paused -> "Store has temporarily paused new orders"
+            resolvedLines.isEmpty() -> "No valid grocery items found in request"
+            unavailableIds.isNotEmpty() -> "Some requested items are not available today: ${unavailableIds.joinToString()}"
+            fulfillmentType == FulfillmentType.DELIVERY && addr == null -> "No saved delivery address found; switch to Store Pickup or save an address"
+            fulfillmentType == FulfillmentType.DELIVERY && !addr!!.isWithinRadius -> "Saved address is outside the ${settings.deliveryRadiusKm} km delivery radius; switch to Store Pickup"
+            isBlockedByMin -> "Add ${Money(shortfallPaise).formatRupees()} more to reach the minimum delivery order"
+            openCount >= settings.maxOpenOrdersPerCustomer -> "Maximum ${settings.maxOpenOrdersPerCustomer} active orders reached"
+            else -> null
+        }
+
+        return AgentQuoteResult(
+            fulfillmentType = fulfillmentType,
+            lines = resolvedLines,
+            missingProductIds = missingIds,
+            unavailableProductIds = unavailableIds,
+            mrpTotal = Money(mrpTotalPaise),
+            subtotal = Money(subtotalPaise),
+            productSavings = Money(savingsPaise),
+            deliveryFee = Money(deliveryFeePaise),
+            grandTotal = Money(grandTotalPaise),
+            hasEstimatedItems = resolvedLines.any { it.product.isWeighed },
+            belowMinimumShortfall = Money(shortfallPaise),
+            isBelowMinimumBlocked = isBlockedByMin,
+            canOrderNow = blockReason == null,
+            blockReason = blockReason
+        )
+    }
+
+    override suspend fun placeAgentOrder(
+        items: List<AgentItemRequest>,
+        fulfillmentType: FulfillmentType,
+        scheduledTimeLabelEn: String,
+        scheduledTimeLabelTa: String,
+        paymentMethod: PaymentMethod,
+        contactInfo: CheckoutContactInfo?,
+        idempotencyKey: String,
+        agentSourceName: String
+    ): Result<Order> {
+        processedIdempotencyKeys[idempotencyKey]?.let { existing ->
+            return Result.success(existing)
+        }
+
+        val quote = quoteItemsForAgent(items, fulfillmentType)
+        if (!quote.canOrderNow) {
+            return Result.failure(IllegalStateException(quote.blockReason ?: "Cannot place order right now"))
+        }
+
+        val session = authService.session.value
+        val storePickupAddress = Address(
+            id = "store_pickup_amman",
+            label = "Store Pickup",
+            addressLine = "Sri Amman Stores, 2nd Avenue, Besant Nagar, Chennai",
+            landmark = "Counter Pickup",
+            contactPhone = contactInfo?.cleanPhone?.ifBlank { session.phoneNumber } ?: session.phoneNumber,
+            lat = 13.0001,
+            lng = 80.2668,
+            distanceKm = 0.0,
+            isWithinRadius = true,
+            isDefault = false
+        )
+        val resolvedAddress = if (fulfillmentType == FulfillmentType.PICKUP) {
+            storePickupAddress
+        } else {
+            addressRepo.selectedAddress.value
+        } ?: return Result.failure(IllegalStateException("Delivery address not set"))
+
+        val nowLabel = SimpleDateFormat("hh:mm a", Locale.US).format(Date())
+        val createdLabel = "Today • $nowLabel"
+        val newOrderId = "SAS-${orderCounter++}"
+
+        val orderItems = quote.lines.map { line ->
+            OrderItem(
+                productId = line.product.id,
+                nameSnapshotEn = line.product.nameEn,
+                nameSnapshotTa = line.product.nameTa,
+                packSize = line.product.packSize,
+                qty = line.quantity,
+                unitPricePaise = line.product.pricePaise,
+                lineTotalPaise = line.lineSubtotal.paise,
+                isWeighed = line.product.isWeighed,
+                weightLabel = line.weightLabel,
+                note = ""
+            )
+        }
+
+        val resolvedPayment = if (paymentMethod == PaymentMethod.PAY_NOW_UPI && !settingsRepo.settings.value.payNowUpiEnabled) {
+            PaymentMethod.COD
+        } else {
+            paymentMethod
+        }
+        val initialPaymentState = when (resolvedPayment) {
+            PaymentMethod.PAY_NOW_UPI -> PaymentState.PENDING_SHOP_CONFIRMATION
+            PaymentMethod.COD, PaymentMethod.UPI_AT_DOOR -> PaymentState.PAY_ON_DELIVERY
+        }
+
+        val resolvedContactName = contactInfo?.fullName?.trim()?.ifBlank { session.customerName } ?: session.customerName
+        val resolvedContactPhone = contactInfo?.cleanPhone?.ifBlank { resolvedAddress.contactPhone } ?: resolvedAddress.contactPhone
+        val resolvedInstructions = contactInfo?.instructions?.trim().orEmpty()
+
+        val placedNoteEn = "Placed via $agentSourceName ($scheduledTimeLabelEn)"
+        val placedNoteTa = "$agentSourceName மூலம் ஆர்டர் பதிவானது ($scheduledTimeLabelTa)"
+
+        val newOrder = Order(
+            id = newOrderId,
+            status = OrderStatus.NEW,
+            items = orderItems,
+            mrpTotalPaise = quote.mrpTotal.paise,
+            subtotalPaise = quote.subtotal.paise,
+            savingsPaise = quote.productSavings.paise,
+            deliveryFeePaise = quote.deliveryFee.paise,
+            totalPaise = quote.grandTotal.paise,
+            hasEstimatedItems = quote.hasEstimatedItems,
+            paymentMethod = resolvedPayment,
+            paymentState = initialPaymentState,
+            addressSnapshot = resolvedAddress.copy(contactPhone = resolvedContactPhone),
+            createdAtLabel = createdLabel,
+            statusHistory = listOf(
+                StatusHistoryEntry(
+                    status = OrderStatus.NEW,
+                    timestampLabel = nowLabel,
+                    noteEn = placedNoteEn,
+                    noteTa = placedNoteTa
+                )
+            ),
+            fulfillmentType = fulfillmentType,
+            scheduledTimeLabelEn = scheduledTimeLabelEn,
+            scheduledTimeLabelTa = scheduledTimeLabelTa,
+            contactName = resolvedContactName,
+            contactPhone = resolvedContactPhone,
+            specialInstructions = resolvedInstructions,
+            placedByAgent = true,
+            agentSourceName = agentSourceName
+        )
+
+        processedIdempotencyKeys[idempotencyKey] = newOrder
+        _orders.update { listOf(newOrder) + it }
+
+        pushService.sendNotification(
+            PushBannerMessage(
+                id = "push_agent_$newOrderId",
+                titleEn = "AI Assistant Placed Order #$newOrderId",
+                titleTa = "AI உதவியாளர் ஆர்டர் #$newOrderId பதிவானது",
+                bodyEn = "${quote.lines.size} items • ${quote.grandTotal.formatRupees()} • $scheduledTimeLabelEn",
+                bodyTa = "${quote.lines.size} பொருட்கள் • ${quote.grandTotal.formatRupees()} • $scheduledTimeLabelTa",
+                orderId = newOrderId
+            )
+        )
+
+        scope.launch {
+            delay(6000L)
+            val latest = _orders.value.firstOrNull { it.id == newOrderId }
+            if (latest != null && latest.status == OrderStatus.NEW) {
+                advanceOrderStatus(newOrderId)
+            }
+        }
+
+        return Result.success(newOrder)
+    }
+
     override fun buildReorderPreview(orderId: String): ReorderPreview? {
         val pastOrder = _orders.value.firstOrNull { it.id == orderId } ?: return null
         val previews = pastOrder.items.map { item ->

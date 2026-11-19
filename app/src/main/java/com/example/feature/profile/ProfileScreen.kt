@@ -41,6 +41,7 @@ fun ProfileScreen(
     onSelectLanguage: (AppLanguage) -> Unit,
     onOpenAddresses: () -> Unit,
     onOpenShopInfoPolicy: () -> Unit,
+    onOpenAgentConnect: () -> Unit,
     onOpenDemoControls: () -> Unit,
     onCallShop: () -> Unit,
     onDeleteAccount: () -> Unit,
@@ -165,6 +166,19 @@ fun ProfileScreen(
                         subtitle = state.shopSettings.phone,
                         onClick = onOpenShopInfoPolicy,
                         testTag = "profile_policy_row"
+                    )
+                    HorizontalDivider(color = ext.border)
+                    ProfileMenuRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = s.agentAccessMenuTitle,
+                        subtitle = if (state.agentSettings.agentOrderingEnabled) {
+                            "${s.agentReadyBadge} • ${s.agentAccessMenuSub}"
+                        } else {
+                            "${s.agentPausedBadge} • ${s.agentAccessMenuSub}"
+                        },
+                        onClick = onOpenAgentConnect,
+                        tint = MaterialTheme.colorScheme.primary,
+                        testTag = "profile_agent_access_row"
                     )
                     HorizontalDivider(color = ext.border)
                     ProfileMenuRow(

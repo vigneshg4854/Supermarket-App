@@ -20,6 +20,7 @@ import com.example.core.i18n.stringsFor
 import com.example.core.model.AppLanguage
 import com.example.core.model.ScreenSimulationMode
 import com.example.feature.address.AddressScreen
+import com.example.feature.agent.AgentConnectScreen
 import com.example.feature.auth.LanguageSplashScreen
 import com.example.feature.auth.LoginScreen
 import com.example.feature.basket.BasketScreen
@@ -289,6 +290,16 @@ fun AmmanStoresApp(viewModel: AppViewModel) {
                                 onBack = { viewModel.popBack() }
                             )
                         }
+
+                        AppDestination.AgentConnect -> {
+                            AgentConnectScreen(
+                                state = state,
+                                onUpdateSettings = { transform -> viewModel.updateAgentSettings(transform) },
+                                onRunSimulation = { prompt -> viewModel.runAgentSimulation(prompt) },
+                                onOpenOrderDetail = { oid -> viewModel.navigateTo(AppDestination.OrderDetail(oid)) },
+                                onBack = { viewModel.popBack() }
+                            )
+                        }
                     }
                 }
 
@@ -502,6 +513,7 @@ private fun MainTabsScaffold(
                         state = state,
                         onSelectLanguage = { lang -> viewModel.setLanguage(lang, finishSplash = false) },
                         onOpenAddresses = { viewModel.navigateTo(AppDestination.AddressManager(false)) },
+                        onOpenAgentConnect = { viewModel.navigateTo(AppDestination.AgentConnect) },
                         onOpenShopInfoPolicy = { viewModel.navigateTo(AppDestination.ShopInfoPolicy) },
                         onOpenDemoControls = { viewModel.setShowDemoControlsSheet(true) },
                         onCallShop = onCallShop,

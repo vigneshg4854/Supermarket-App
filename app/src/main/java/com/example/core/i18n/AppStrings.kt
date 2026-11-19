@@ -352,6 +352,39 @@ interface AppStrings {
     val demoShopRulesSection: String
     val demoEdgeTriggersSection: String
     val demoResetAll: String
+
+    // AI Assistant & Agent Access
+    val agentAccessTitle: String
+    val agentAccessMenuTitle: String
+    val agentAccessMenuSub: String
+    val agentReadyBadge: String
+    val agentPausedBadge: String
+    val agentVerifiedAccountTitle: String
+    val agentNotVerifiedTitle: String
+    val agentAllowOrdersLabel: String
+    val agentAllowOrdersSub: String
+    val agentDefaultsSection: String
+    val agentSpendCapLabel: String
+    val agentNoLimitLabel: String
+    val agentConfirmationHookLabel: String
+    val agentConfirmationAutoActive: String
+    val agentConfirmationHookNote: String
+    val agentSimulatorSection: String
+    val agentSimulatorSubtitle: String
+    val agentSimulatorInputHint: String
+    val agentSimulatorSendBtn: String
+    val agentPromptPriceCheck: String
+    val agentPromptQuoteTotal: String
+    val agentPromptPlaceOrder: String
+    val agentPromptTrackOrder: String
+    val agentShowJsonLabel: String
+    val agentHideJsonLabel: String
+    val agentViewPlacedOrderBtn: String
+    val agentActivityLogTitle: String
+    val agentActivityEmpty: String
+    val agentConnectedStandardsTitle: String
+    val agentConnectedStandardsBody: String
+    val orderedViaAgentBadge: String
 }
 
 object EnglishStrings : AppStrings {
@@ -680,6 +713,38 @@ object EnglishStrings : AppStrings {
     override val demoShopRulesSection = "Shop Rules & Payments"
     override val demoEdgeTriggersSection = "Checkout & Order Edge Cases"
     override val demoResetAll = "Reset Defaults"
+
+    override val agentAccessTitle = "AI Assistant & Agent Access"
+    override val agentAccessMenuTitle = "AI Assistant & Agent Ordering"
+    override val agentAccessMenuSub = "Let Gemini or mobile AI check prices & place orders"
+    override val agentReadyBadge = "Agent Ready"
+    override val agentPausedBadge = "Paused"
+    override val agentVerifiedAccountTitle = "Verified for AI Ordering"
+    override val agentNotVerifiedTitle = "Sign in to enable AI Ordering"
+    override val agentAllowOrdersLabel = "Allow AI Assistant to Place Orders"
+    override val agentAllowOrdersSub = "Verified phone account can ask Gemini or mobile AI to check prices and order automatically"
+    override val agentDefaultsSection = "Default Preferences & Safety"
+    override val agentSpendCapLabel = "Maximum per automatic AI order"
+    override val agentNoLimitLabel = "No limit"
+    override val agentConfirmationHookLabel = "Order Confirmation Mode"
+    override val agentConfirmationAutoActive = "Direct Auto-Order (Active)"
+    override val agentConfirmationHookNote = "Step-up confirmation hook is built in and ready for future voice/PIN approval."
+    override val agentSimulatorSection = "Try Mobile AI Assistant Live"
+    override val agentSimulatorSubtitle = "Test how Gemini or an elder's mobile assistant checks prices, calculates totals, and places orders using the real tools."
+    override val agentSimulatorInputHint = "Ask e.g. \"How much is Ponni rice & oil?\" or \"Order rice\""
+    override val agentSimulatorSendBtn = "Ask"
+    override val agentPromptPriceCheck = "Price of Ponni rice & oil"
+    override val agentPromptQuoteTotal = "Total for 1 Ponni rice + 2 turmeric"
+    override val agentPromptPlaceOrder = "Place order for Ponni rice & oil"
+    override val agentPromptTrackOrder = "Where is my latest order?"
+    override val agentShowJsonLabel = "View Agent Tool JSON"
+    override val agentHideJsonLabel = "Hide Agent Tool JSON"
+    override val agentViewPlacedOrderBtn = "View Placed Order"
+    override val agentActivityLogTitle = "Recent AI Agent Activity"
+    override val agentActivityEmpty = "No AI assistant calls yet. Tap a test prompt above or ask your phone's AI assistant."
+    override val agentConnectedStandardsTitle = "How Mobile Agents Connect"
+    override val agentConnectedStandardsBody = "Exposes 7 Android AppFunctions tools for Gemini (Android 16+), plus ammanstores://agent deep links and structured Android Intents for all devices."
+    override val orderedViaAgentBadge = "Ordered via AI Assistant"
 }
 
 object TamilStrings : AppStrings {
@@ -1008,6 +1073,38 @@ object TamilStrings : AppStrings {
     override val demoShopRulesSection = "கடை விதிகள் & பணம்"
     override val demoEdgeTriggersSection = "ஆர்டர் சிறப்பு நிலைகள்"
     override val demoResetAll = "இயல்புநிலைக்கு மீட்டமை"
+
+    override val agentAccessTitle = "AI உதவியாளர் & ஏஜென்ட் அணுகல்"
+    override val agentAccessMenuTitle = "AI உதவியாளர் ஆர்டர் சேவை"
+    override val agentAccessMenuSub = "Gemini அல்லது மொபைல் AI மூலம் விலை கேட்டு ஆர்டர் செய்ய"
+    override val agentReadyBadge = "தயாராக உள்ளது"
+    override val agentPausedBadge = "நிறுத்தப்பட்டது"
+    override val agentVerifiedAccountTitle = "AI ஆர்டருக்கு சரிபார்க்கப்பட்டது"
+    override val agentNotVerifiedTitle = "AI ஆர்டருக்கு உள்நுழையவும்"
+    override val agentAllowOrdersLabel = "AI உதவியாளர் தானாக ஆர்டர் செய்ய அனுமதி"
+    override val agentAllowOrdersSub = "சரிபார்க்கப்பட்ட இந்த எண்ணிலிருந்து Gemini அல்லது மொபைல் AI விலை பார்த்து ஆர்டர் செய்யலாம்"
+    override val agentDefaultsSection = "இயல்புநிலை விருப்பங்கள் & பாதுகாப்பு"
+    override val agentSpendCapLabel = "ஒரு தானியங்கி AI ஆர்டருக்கான அதிகபட்ச வரம்பு"
+    override val agentNoLimitLabel = "வரம்பு இல்லை"
+    override val agentConfirmationHookLabel = "ஆர்டர் உறுதிப்படுத்தல் முறை"
+    override val agentConfirmationAutoActive = "நேரடி தானியங்கி ஆர்டர் (செயலில்)"
+    override val agentConfirmationHookNote = "எதிர்காலத்தில் குரல்/PIN உறுதிப்படுத்தல் சேர்க்கத் தயாராக வடிவமைக்கப்பட்டுள்ளது."
+    override val agentSimulatorSection = "மொபைல் AI உதவியாளரை நேரடியாக சோதிக்கவும்"
+    override val agentSimulatorSubtitle = "முதியவர்கள் மொபைல் AI-யிடம் விலை கேட்பதும் ஆர்டர் செய்வதும் எப்படி வேலை செய்கிறது என்பதைச் சோதிக்கவும்."
+    override val agentSimulatorInputHint = "கேளுங்கள்: \"பொன்னி அரிசி விலை என்ன?\" அல்லது \"அரிசி ஆர்டர் செய்\""
+    override val agentSimulatorSendBtn = "கேள்"
+    override val agentPromptPriceCheck = "பொன்னி அரிசி & எண்ணெய் விலை"
+    override val agentPromptQuoteTotal = "1 பொன்னி அரிசி + 2 மஞ்சள் மொத்தம்"
+    override val agentPromptPlaceOrder = "பொன்னி அரிசி & எண்ணெய் ஆர்டர் செய்"
+    override val agentPromptTrackOrder = "என் கடைசி ஆர்டர் எங்கே?"
+    override val agentShowJsonLabel = "ஏஜென்ட் JSON விவரம் பார்"
+    override val agentHideJsonLabel = "ஏஜென்ட் JSON மறை"
+    override val agentViewPlacedOrderBtn = "பதிவான ஆர்டரைப் பார்"
+    override val agentActivityLogTitle = "சமீபத்திய AI ஏஜென்ட் செயல்பாடுகள்"
+    override val agentActivityEmpty = "இதுவரை AI உதவியாளர் அழைப்புகள் இல்லை. மேலே உள்ள பொத்தானைத் தட்டி சோதிக்கவும்."
+    override val agentConnectedStandardsTitle = "மொபைல் ஏஜென்ட்கள் இணைக்கும் விதம்"
+    override val agentConnectedStandardsBody = "Gemini-க்கான 7 Android AppFunctions கருவிகள், ammanstores://agent இணைப்புகள் மற்றும் Android Intent ஆதரவுடன் இணைக்கப்பட்டுள்ளது."
+    override val orderedViaAgentBadge = "AI உதவியாளர் ஆர்டர்"
 }
 
 fun stringsFor(language: AppLanguage): AppStrings =

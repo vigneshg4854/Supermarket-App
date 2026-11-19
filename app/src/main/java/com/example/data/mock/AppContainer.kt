@@ -1,6 +1,7 @@
 package com.example.data.mock
 
 import android.content.Context
+import com.example.agent.AgentOrchestrator
 import com.example.core.domain.repository.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,4 +47,14 @@ class AppContainer(
         scope = appScope
     )
     val paymentLauncher: PaymentLauncher = MockPaymentLauncher()
+    val agentOrchestrator: AgentOrchestrator = AgentOrchestrator(
+        appContext = context.applicationContext,
+        persistence = persistence,
+        authService = authService,
+        catalogRepository = catalogRepository,
+        addressRepository = addressRepository,
+        shopSettingsRepository = shopSettingsRepository,
+        orderRepository = orderRepository,
+        scope = appScope
+    )
 }

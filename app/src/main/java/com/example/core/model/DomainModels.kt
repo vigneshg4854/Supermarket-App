@@ -304,7 +304,9 @@ data class Order(
     val scheduledTimeLabelTa: String = "இன்று • உடனடி (30–45 நிமிடம்)",
     val contactName: String = "",
     val contactPhone: String = "",
-    val specialInstructions: String = ""
+    val specialInstructions: String = "",
+    val placedByAgent: Boolean = false,
+    val agentSourceName: String? = null
 ) {
     val mrpTotal: Money get() = Money(mrpTotalPaise)
     val subtotal: Money get() = Money(subtotalPaise)
@@ -391,5 +393,64 @@ data class PushBannerMessage(
     val titleTa: String,
     val bodyEn: String,
     val bodyTa: String,
+    val orderId: String? = null
+)
+
+enum class AgentConfirmationMode {
+    /** Place orders automatically for verified customers (active default). */
+    AUTO_PLACE,
+    /** Extensible hook for future step-up confirmation (PIN, voice, or family approval). */
+    REQUIRE_CONFIRMATION
+}
+
+data class AgentAccessSettings(
+    val agentOrderingEnabled: Boolean = true,
+    val maxAutoOrderPaise: Int? = 250000, // ₹2,500 default safety cap; null = unlimited
+    val defaultFulfillmentType: FulfillmentType = FulfillmentType.DELIVERY,
+    val defaultPaymentMethod: PaymentMethod = PaymentMethod.COD,
+    val confirmationMode: AgentConfirmationMode = AgentConfirmationMode.AUTO_PLACE
+) {
+    val maxAutoOrderMoney: Money? get() = maxAutoOrderPaise?.let { Money(it) }
+}
+
+data class AgentItemRequest(
+    val productId: String,
+    val quantity: Int
+)
+
+data class AgentQuoteLine(
+    val product: Product,
+    val quantity: Int,
+    val weightLabel: String?,
+    val lineSubtotal: Money,
+    val lineMrp: Money,
+    val lineSavings: Money,
+    val isAvailable: Boolean
+)
+
+data class AgentQuoteResult(
+    val fulfillmentType: FulfillmentType,
+    val lines: List<AgentQuoteLine>,
+    val missingProductIds: List<String>,
+    val unavailableProductIds: List<String>,
+    val mrpTotal: Money,
+    val subtotal: Money,
+    val productSavings: Money,
+    val deliveryFee: Money,
+    val grandTotal: Money,
+    val hasEstimatedItems: Boolean,
+    val belowMinimumShortfall: Money,
+    val isBelowMinimumBlocked: Boolean,
+    val canOrderNow: Boolean,
+    val blockReason: String?
+)
+
+data class AgentActivityEntry(
+    val id: String,
+    val timestampLabel: String,
+    val toolName: String,
+    val summaryEn: String,
+    val summaryTa: String,
+    val success: Boolean,
     val orderId: String? = null
 )

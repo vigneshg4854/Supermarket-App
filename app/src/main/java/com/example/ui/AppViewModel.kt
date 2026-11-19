@@ -1,8 +1,10 @@
 package com.example.ui
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.agent.AgentToolExecutionResult
 import com.example.core.model.*
 import com.example.data.mock.AppContainer
 import com.example.data.mock.MockCatalogData
@@ -25,6 +27,7 @@ sealed interface AppDestination {
     data class UpiHandoff(val orderId: String) : AppDestination
     data class OrderDetail(val orderId: String, val justPlaced: Boolean = false) : AppDestination
     data object ShopInfoPolicy : AppDestination
+    data object AgentConnect : AppDestination
 }
 
 data class AmmanUiState(
@@ -83,7 +86,11 @@ data class AmmanUiState(
     val activeReorderPreview: ReorderPreview? = null,
     val showDemoControlsSheet: Boolean = false,
     val isSubmittingOrder: Boolean = false,
-    val toastMessage: String? = null
+    val toastMessage: String? = null,
+    val agentSettings: AgentAccessSettings = AgentAccessSettings(),
+    val agentActivityLog: List<AgentActivityEntry> = emptyList(),
+    val lastAgentSimResult: AgentToolExecutionResult? = null,
+    val isRunningAgentSim: Boolean = false
 ) {
     val currentDestination: AppDestination
         get() = backStack.lastOrNull() ?: AppDestination.LanguageSplash
@@ -116,6 +123,8 @@ class AppViewModel(val container: AppContainer) : ViewModel() {
     private val _showDemoControlsSheet = MutableStateFlow(false)
     private val _isSubmittingOrder = MutableStateFlow(false)
     private val _toastMessage = MutableStateFlow<String?>(null)
+    private val _lastAgentSimResult = MutableStateFlow<AgentToolExecutionResult?>(null)
+    private val _isRunningAgentSim = MutableStateFlow(false)
 
     private var activeCheckoutIdempotencyKey: String = UUID.randomUUID().toString()
 
@@ -171,13 +180,22 @@ class AppViewModel(val container: AppContainer) : ViewModel() {
         LocalUiSlice(filter, homeCatId, homeQuery, sheetId, reorder, demoSheet, submitting, toast)
     }
 
+    private val agentFlow = combine(
+        container.agentOrchestrator.agentSettings,
+        container.agentOrchestrator.activityLog,
+        _lastAgentSimResult,
+        _isRunningAgentSim
+    ) { settings, log, simRes, simRunning ->
+        AgentSlice(settings, log, simRes, simRunning)
+    }
+
     val uiState: StateFlow<AmmanUiState> = combine(
-        coreDataFlow,
-        catalogBasketFlow,
+        combine(coreDataFlow, catalogBasketFlow) { c, cb -> c to cb },
         orderPushFlow,
         localNavFlow,
-        localUiFlow
-    ) { core, catBasket, ordPush, nav, ui ->
+        localUiFlow,
+        agentFlow
+    ) { (core, catBasket), ordPush, nav, ui, agent ->
         AmmanUiState(
             isInitialized = nav.isInitialized,
             language = nav.language,
@@ -205,7 +223,11 @@ class AppViewModel(val container: AppContainer) : ViewModel() {
             activeReorderPreview = ui.activeReorderPreview,
             showDemoControlsSheet = ui.showDemoControlsSheet,
             isSubmittingOrder = ui.isSubmittingOrder,
-            toastMessage = ui.toastMessage
+            toastMessage = ui.toastMessage,
+            agentSettings = agent.settings,
+            agentActivityLog = agent.activityLog,
+            lastAgentSimResult = agent.lastSimResult,
+            isRunningAgentSim = agent.isRunningSim
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AmmanUiState())
 
@@ -553,6 +575,66 @@ class AppViewModel(val container: AppContainer) : ViewModel() {
         _toastMessage.value = null
     }
 
+    // ---------------- Mobile AI Agent Access & Deep Links ----------------
+    fun updateAgentSettings(transform: (AgentAccessSettings) -> AgentAccessSettings) {
+        container.agentOrchestrator.updateSettings(transform)
+    }
+
+    fun runAgentSimulation(prompt: String) {
+        if (prompt.isBlank() || _isRunningAgentSim.value) return
+        _isRunningAgentSim.value = true
+        viewModelScope.launch {
+            val result = container.agentOrchestrator.runAssistantSimulation(prompt, _language.value)
+            _lastAgentSimResult.value = result
+            _isRunningAgentSim.value = false
+        }
+    }
+
+    fun handleAgentDeepLink(uri: Uri) {
+        viewModelScope.launch {
+            val path = uri.path.orEmpty().trim('/').lowercase()
+            when (path) {
+                "search" -> {
+                    val q = uri.getQueryParameter("q").orEmpty()
+                    _homeSearchQuery.value = q
+                    replaceStack(AppDestination.Main(BottomTab.HOME))
+                }
+                "checkout" -> {
+                    val itemsParam = uri.getQueryParameter("items").orEmpty()
+                    val fulfillmentParam = uri.getQueryParameter("fulfillment").orEmpty()
+                    if (fulfillmentParam.equals("PICKUP", ignoreCase = true)) {
+                        container.orderRepository.setFulfillmentType(FulfillmentType.PICKUP)
+                    } else if (fulfillmentParam.equals("DELIVERY", ignoreCase = true)) {
+                        container.orderRepository.setFulfillmentType(FulfillmentType.DELIVERY)
+                    }
+                    itemsParam.split(",").forEach { token ->
+                        val parts = token.split(":")
+                        val pid = parts.getOrNull(0)?.trim().orEmpty()
+                        val qty = parts.getOrNull(1)?.trim()?.toIntOrNull() ?: 1
+                        if (pid.isNotEmpty() && qty > 0) {
+                            container.basketRepository.setQuantity(pid, qty)
+                        }
+                    }
+                    _backStack.value = listOf(AppDestination.Main(BottomTab.HOME), AppDestination.Checkout)
+                }
+                "order" -> {
+                    val orderId = uri.getQueryParameter("id").orEmpty()
+                    if (orderId.isNotBlank()) {
+                        _backStack.value = listOf(
+                            AppDestination.Main(BottomTab.ORDERS),
+                            AppDestination.OrderDetail(orderId)
+                        )
+                    } else {
+                        selectTab(BottomTab.ORDERS)
+                    }
+                }
+                "connect" -> {
+                    _backStack.value = listOf(AppDestination.Main(BottomTab.ACCOUNT), AppDestination.AgentConnect)
+                }
+            }
+        }
+    }
+
     // ---------------- Demo / Experiment Controls ----------------
     fun setShowDemoControlsSheet(show: Boolean) {
         _showDemoControlsSheet.value = show
@@ -682,6 +764,13 @@ class AppViewModel(val container: AppContainer) : ViewModel() {
         val showDemoControlsSheet: Boolean,
         val isSubmittingOrder: Boolean,
         val toastMessage: String?
+    )
+
+    private data class AgentSlice(
+        val settings: AgentAccessSettings,
+        val activityLog: List<AgentActivityEntry>,
+        val lastSimResult: AgentToolExecutionResult?,
+        val isRunningSim: Boolean
     )
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {

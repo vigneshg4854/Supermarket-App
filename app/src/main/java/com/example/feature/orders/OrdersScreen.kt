@@ -208,6 +208,33 @@ private fun OrderSummaryCard(
                 }
             }
 
+            if (order.placedByAgent) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = ext.brandTint,
+                    modifier = Modifier.testTag("order_agent_badge_${order.id}")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = s.orderedViaAgentBadge,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
             if (order.substitutionRequest?.decision == SubstitutionDecision.PENDING) {
                 Surface(shape = RoundedCornerShape(8.dp), color = ext.warningBg, modifier = Modifier.fillMaxWidth()) {
                     Text(
@@ -335,6 +362,40 @@ fun OrderDetailScreen(
                             text = s.orderReceivedBanner,
                             style = MaterialTheme.typography.titleSmall,
                             color = ext.savingsText
+                        )
+                    }
+                }
+            }
+
+            if (order.placedByAgent) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = ext.brandTint,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("order_detail_agent_banner")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = if (!order.agentSourceName.isNullOrBlank()) {
+                                "${s.orderedViaAgentBadge} • ${order.agentSourceName}"
+                            } else {
+                                s.orderedViaAgentBadge
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }

@@ -97,6 +97,22 @@ interface OrderRepository {
     fun setFulfillmentType(type: FulfillmentType)
     fun getTimeSlots(type: FulfillmentType, day: ScheduleDay): List<TimeSlotOption>
 
+    fun quoteItemsForAgent(
+        items: List<AgentItemRequest>,
+        fulfillmentType: FulfillmentType
+    ): AgentQuoteResult
+
+    suspend fun placeAgentOrder(
+        items: List<AgentItemRequest>,
+        fulfillmentType: FulfillmentType,
+        scheduledTimeLabelEn: String,
+        scheduledTimeLabelTa: String,
+        paymentMethod: PaymentMethod,
+        contactInfo: CheckoutContactInfo?,
+        idempotencyKey: String,
+        agentSourceName: String = "Mobile AI Assistant"
+    ): Result<Order>
+
     fun buildReorderPreview(orderId: String): ReorderPreview?
     suspend fun placeOrder(
         paymentMethod: PaymentMethod,
