@@ -1,0 +1,6 @@
+{
+  "name": "Sri Amman Stores",
+  "description": "Bilingual Tamil & English neighborhood grocery ordering UI/UX prototype for Sri Amman Stores Super Market, Besant Nagar, Chennai.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,380 @@
+# Handoff: Customer App UI/UX Experiment
+
+**Status: experiment.** Nothing built from this handoff counts as done. The project plan, PRD and backlog stay exactly as they are. If the experiment works, Vignesh will hand over the code and it will be integrated into the real build; if not, he will say what changed. Treat everything here as input to a UI/UX exploration, not as a commitment.
+
+Sources: `_bmad-output/planning-artifacts/prds/prd-B_mad_project-2026-11-19/prd.md` (FR numbers below refer to it), its `addendum.md`, and the brief in `_bmad-output/planning-artifacts/briefs/brief-B_mad_project-2026-11-19/`.
+
+---
+
+## 1. What this app is
+
+The **Customer app** for **Sri Amman Stores Super Market** (Besant Nagar, Chennai). Customers order groceries from the shop's own catalog and the shop delivers free within a radius (default 3 km) using its own riders. Payment is cash on delivery or UPI. There is no payment gateway and no marketplace.
+
+About 30 orders a day. Customers are likely a mix of ages and may use Tamil, English, or both `[ASSUMPTION: not yet confirmed with the owner]`.
+
+## 2. Scope of the experiment
+
+**In scope (UI/UX only):**
+- All customer-facing screens and flows listed in section 5, built with **mock data and fake services**.
+- Tamil and English UI, switchable at any time.
+- Empty, loading, error, offline and edge-case states.
+- A clean separation so real services can be plugged in later (section 8).
+
+**Out of scope for the experiment (leave for later):**
+- The backend, database, real login (Firebase), real push, real maps SDK, real payments, the Rider app, the Mobile Admin app, the PC Admin app, the shop PC companion.
+- Anything that needs the shop's real data or accounts.
+
+## 3. Decided constraints (do not change in the experiment)
+
+| Topic | Decision |
+|---|---|
+| Framework | **Flutter**, Android first (iOS possible later, not a goal) |
+| Minimum device | Android 8+, 2 GB RAM `[ASSUMPTION]`; install size under 30 MB; first catalog screen under 3 s on 1 Mbps `[ASSUMPTION]` (NFR-3) |
+| Languages | Tamil and English, every string translated, switchable and remembered (FR-3). A product with no Tamil name shows its English name. |
+| Login | Phone number plus OTP, +91 only; after first verification the user stays signed in (FR-1). Show the shop's phone number if login is unavailable (FR-2). |
+| Money | Integer **paise** everywhere. The server computes every price and total; the app only displays them (FR-10). Never let the UI calculate a final total. |
+| Maps | Google Maps SDK behind a small interface; pin plus typed address only, **no address-search** (FR-4). |
+| Catalog | Loaded as one static file, browsing needs no per-product server call. Only **Listed** products appear (FR-6). |
+| Payments | COD, UPI pay-after-pack (QR is shown on the rider's phone, not the customer's), and an optional pay-now UPI. **No screenshot or proof upload anywhere** (FR-17 to FR-20). |
+| Delivery rules | Radius, free-delivery minimum and fee are admin settings; the UI must render them from data, never hardcode 3 km or free (FR-11, FR-12). |
+| Accessibility | Works at 200% font scale; tap targets at least 48 dp; contrast at least 4.5:1; Tamil text must render on target devices (NFR-8). |
+| Data stays on the server | No payment proof, no pricing logic in the app. |
+
+## 4. Users and journeys (inferred; replace with real ones if the owner provides them)
+
+- **UJ-1 Lakshmi, repeat customer:** signed in, language Tamil. Taps **Reorder** on her last basket, sees two items not available and one changed price, removes one, confirms her saved address, picks COD, places the order. Sees "Order received" with the total, then a push when accepted.
+- **UJ-2 Karthik, first order:** installs the app, enters his phone number and OTP, drops a pin and types his address (inside 3 km), searches "arisi" in Tamil, builds a basket, picks pay-now UPI. His UPI app opens with the exact amount; he returns to "Payment pending shop confirmation". Edge case: his pin is 3.4 km away, so the app says so **before** he builds a basket and nothing is placed.
+
+## 5. Screens and flows to design
+
+For each screen, include the states in section 6.
+
+1. **Splash / language pick** (first launch): Tamil or English, changeable later.
+2. **Login**: phone number entry, OTP entry, resend with a cooldown, error for too many attempts, "call the shop" fallback showing the shop phone (FR-1, FR-2).
+3. **Address / delivery location**: map pin, typed address, landmark, contact phone, save up to `[5]` addresses, edit and delete (FR-4). Immediate **outside-radius** message when the pin is too far (FR-11), shown before browsing.
+4. **Home**: shop name, open/closed state, delivery info line (radius and free-delivery rule from data), categories, "Order again" shelf, search bar. Never an endless scroll of 2,500 items.
+5. **Category and product list**: product card with image (optional), English and Tamil name, pack size, price, MRP crossed out when lower `[price display not yet decided]`, add button and quantity stepper, "Not available today" state (FR-7).
+6. **Search**: type-ahead in Tamil, English and transliterated Tamil ("arisi" finds rice), recent searches, no-results state with a "call the shop" hint (FR-6).
+7. **Product detail**: larger image, sizes/brands, notes field for the item `[optional]`.
+8. **Weighed (loose) items**: choose quantity in fixed steps (for example 250 g), show an **estimated** price and a clear "final price after weighing" note (FR-8).
+9. **Basket**: items, quantities, estimate flags, savings, subtotal; item-level notes; "continue shopping". The basket must survive app restart.
+10. **Checkout**: address, delivery info, payment choice (COD, UPI at the door, pay-now UPI if enabled), order summary with server-computed totals, free-delivery message or below-minimum message (block, or fee shown before confirm) (FR-10, FR-12). If any price changed, show the new total and require re-confirmation. Block with a clear message if an item became unavailable.
+11. **Pay-now UPI hand-off** (if enabled): open a UPI app with the exact amount, return to "Payment pending shop confirmation" (FR-19). No screenshot upload.
+12. **Order placed / tracking**: statuses New, Accepted, Packing, Out for delivery, Delivered, Cancelled; timeline with timestamps; items; total; payment state; call the shop; cancel while New only, otherwise show the shop phone (FR-15, FR-16).
+13. **Substitution request**: when an item is not available, the customer sees the proposed substitute and can approve or decline, with a countdown `[ASSUMPTION: 5 minutes, then the item is removed]`.
+14. **Order history and Reorder** in one tap, with items marked unavailable or price-changed (FR-9).
+15. **Profile / settings**: language, saved addresses, shop contact and policy page, support, delete account (FR-5), logout.
+16. **System states**: offline banner, maintenance, "shop is closed", "shop paused orders", blocked customer (show the shop phone).
+
+## 6. States every screen must show
+
+Loading (skeletons), empty, error with retry, offline (browsing the cached catalog still works, ordering is disabled with a clear reason), and partial failure. Also:
+
+- **Shop closed** (outside 8 am to 10 pm `[ASSUMPTION]` or Paused): browsing allowed, ordering disabled, clear message.
+- **Out of radius**: address saved but flagged, ordering disabled.
+- **Price changed** and **item unavailable** between basket and checkout.
+- **Duplicate submit**: double tap places one order (UI should disable the button and show progress; the server also enforces it, FR-13).
+- **Too many open orders** `[ASSUMPTION: 2]`, and **blocked phone number** (FR-14).
+
+## 7. Mock data to design against
+
+Use realistic Tamil/English data. Shapes below mirror the planned API; field names are suggestions and can differ.
+
+**Product**
+```
+id: "p_00123"            // own ID, not the POS ID
+nameEn: "Aachi Turmeric Powder 100g"
+nameTa: "ஆச்சி மஞ்சள் தூள் 100 கி"   // optional
+categoryId: "c_spices"
+packSize: "100 g"
+pricePaise: 4500          // integer
+mrpPaise: 5000            // optional
+imageUrl: null            // many products have no photo at first
+isWeighed: false
+weighedStepGrams: 250     // only for weighed items
+availableToday: true
+listed: true
+```
+
+**Category:** `{ id, nameEn, nameTa, sortOrder }` (about 14 broad groups, such as Rice & Grains, Dals & Pulses, Spices & Masala, Oils & Ghee, Household, Personal Care)
+
+**Order:** `{ id, status, items[{productId, nameSnapshot, qty, unitPricePaise}], subtotalPaise, deliveryFeePaise, totalPaise, paymentMethod, paymentState, addressSnapshot, createdAt, statusHistory[] }`
+
+**Shop settings:** `{ name, phone, openFrom, openTo, paused, deliveryRadiusKm, freeDeliveryMinPaise, belowMinimumRule, deliveryFeePaise, payNowUpiEnabled }`
+
+Build mock data to cover: 2 to 3 categories with 10 to 20 products, some with no image, some with no Tamil name, one weighed item, one unavailable item, one price change, a below-minimum basket, and an out-of-radius pin.
+
+## 8. How to structure the code so integration is easy later
+
+The goal is that real services replace mocks without touching the screens.
+
+- **Layers:** UI (widgets) → state/controllers → **repository interfaces** → data sources. The experiment implements the interfaces with in-memory mocks.
+- **Interfaces to define** (names are suggestions): `AuthService`, `CatalogRepository`, `BasketRepository`, `OrderRepository`, `AddressRepository`, `ShopSettingsRepository`, `MapPicker`, `PaymentLauncher` (UPI intent), `PushService`.
+- **Money:** a single `Money`/paise type, one formatter for rupees; no floating-point prices.
+- **i18n:** all strings in Flutter localization files (ARB), English and Tamil from day one; no hardcoded text in widgets.
+- **No business rules in widgets:** totals, delivery fees, radius decisions come from the repository results. The UI may *explain* them but never compute the final amount.
+- **Models** use plain fields and JSON conversion so they can be generated from the backend's OpenAPI later.
+- **State:** pick one approach and note it (Riverpod or Bloc are both fine). Keep it consistent.
+- **Folder layout:** by feature (`auth/`, `catalog/`, `basket/`, `checkout/`, `orders/`, `profile/`) with shared `core/` and `l10n/`.
+- **Mocks switchable** by a single flag or provider override, so a real API client can replace them.
+- **Design tokens:** colors, type scale, spacing in one theme file; support light mode at least. Dark mode optional.
+
+## 9. Design guidance
+
+- Grocery shop, not a boutique: **speed and trust** matter more than polish. Make reorder and repeat purchases the fastest path.
+- Large, clear price and total; no surprise charges; always show "Delivery: free" or the fee before confirming.
+- Tamil text is often longer than English: design buttons and cards so both fit.
+- One-hand use; primary actions near the bottom.
+- Good on cheap phones: avoid heavy animation, large images and long lists without paging; images are optional.
+- Respect shopkeeper workflow: customers describe items with notes; do not invent complex options.
+- Reference apps are DMart Ready and similar grocery apps for patterns only; do not copy their branding. (The prior prototype's DMart-inspired UI notes are in `docs/reference/End-to-End-Doc/07-UI-REFERENCE/` if helpful, reference only.)
+
+## 10. Items not yet decided that affect the UI (build with the default, make it easy to change)
+
+| Open item | Default to build with |
+|---|---|
+| Which price to show (selling vs MRP) | Show selling price, MRP crossed out when higher |
+| Weighed item pricing and rounding | Estimate in fixed steps; final price after weighing |
+| COD limit or confirmation call for new customers | None in the UI; leave a slot for a message |
+| Free-delivery minimum and below-minimum rule | Minimum 0 (all free); support both Block and Charge Fee layouts |
+| Whether pay-now UPI is on | Off by default; design the screen anyway |
+| Substitution timeout | 5 minutes |
+| Open orders per customer | 2 |
+| Shop name, logo, colours | Placeholder "Sri Amman Stores" and a neutral green/blue theme |
+| Tamil names for products | Optional; fall back to English |
+| Support and policy text | Placeholder text |
+
+## 11. Deliverables
+
+1. A runnable Flutter app (Android) with the screens in section 5 and states in section 6, using mock data.
+2. Screenshots or a short screen recording of the main flows (UJ-1, UJ-2) in **both** languages.
+3. A short note listing: the state management choice, the folder structure, the repository interfaces, what was mocked, and anything in this handoff that did not work in practice.
+4. A list of UI decisions that conflict with the PRD or that you recommend changing (do not change the PRD yourself).
+
+## 12. Acceptance checklist (for the experiment, not for the product)
+
+- [ ] UJ-1 works end to end on mock data in Tamil, including reorder with an unavailable item and a changed price
+- [ ] UJ-2 works end to end, including the outside-radius message before browsing
+- [ ] Every screen has loading, empty, error and offline states
+- [ ] No hardcoded strings; Tamil and English switch live
+- [ ] No price or total calculated in a widget
+- [ ] Works at 200% font scale without clipping
+- [ ] Runs on a low-end Android emulator (2 GB RAM) without jank in lists
+- [ ] Mocks sit behind interfaces; swapping in a fake "real" implementation needs no screen changes
+
+## 13. Do not
+
+- Do not add features beyond section 5 (no loyalty, coupons, chat, ratings, live rider tracking, wallet, address search).
+- Do not call real Firebase, Maps, payment or SMS services.
+- Do not store or compute secrets in the app.
+- Do not mark anything as complete in the project plan, or edit the PRD or other planning files.
+- Do not take the experiment's outcome as final; report what you learned.
+# DMART UI REFERENCE — what DMart Ready 5.9.6 does, and what we take from it
+
+> **Why this exists.** The customer app's first design browsed the shop's *item* list (an admin-panel
+> shape: "Turmeric Powder → its products"). Real grocery shoppers browse **products**. This file is the
+> evidence behind that change, taken from a shipped DMart app, so the decisions are not guesswork.
+>
+> **It is a reference, not a spec.** We adopt DMart's *structure and interaction patterns*. We keep our
+> own brand colour (blue) and our own backend.
+
+## 0. Evidence identity
+
+> **There is a closer reference than this one: the shop's own earlier prototype at `amman-store/`.**
+> It was hand-built for this shop, and the customer app now follows *its* home layout — a delivery
+> bar, a sideways row of two-tone ad cards, a four-up "Shop by category" grid, then the catalogue —
+> because it is simpler than what follows here. Use `amman-store/src/screens/Home.tsx` and
+> `src/components/ProductCard.tsx` for structure, and this document for the patterns the prototype
+> did not have (Sort & Filter, search suggestions, the bill summary, the role palette).
+>
+> One thing the prototype has that we do **not**: its `unit` is a real pack size ("500 g") because its
+> data was hand-made. Our POS gives `unit = "PCS"` for nearly every row, so the size has to be parsed
+> out of the product name — see `parsePackSize()` in `@amman/shared` and the GOTCHAS entry.
+
+| | |
+|---|---|
+| Artifact | `dmartnewApp/DMart Ready_5.9.6.apk` |
+| Size | 18,249,207 bytes |
+| SHA-256 | `bce42d78d933535e16fa1909460f8a091726a235d006e7c56df6df435801e2dd` |
+| Package | `in.dmart` |
+| Version | 5.9.6 (versionCode 1519) |
+| SDK | minSdk 24 · targetSdk 36 |
+| Method | `apktool d -s` (resources decoded, **no** smali) + direct reads of `assets/*.json` |
+| **Not done** | no runtime observation, no decompiled Kotlin, no traffic capture |
+
+**Limitations — read these before trusting a detail.** This is **static** evidence only:
+
+- The app is **Jetpack Compose** (0 `res/layout` entries across 2,978 archive members). Compose builds UI
+  in code, so there is **no layout XML to read** — the exact spacing, card proportions and animation are
+  **not** established here. What *is* established is the screen inventory, the navigation, the design
+  tokens and the wording, which live in resources and assets.
+- Every colour below is DMart's **green** brand. We adopt the *roles* (text/muted/surface/border), not
+  the hues.
+- `assets/*_fallback.json` are **server-overridable defaults** — DMart fetches them at runtime. They show
+  the shape and the intended design, not necessarily what a given user sees.
+- No statement here is a claim about *behaviour* (what happens on tap); only about declared structure.
+
+## 1. What the app is
+
+- Kotlin + **Jetpack Compose**, 4 dex files, native ABIs for arm64/armeabi/x86/x86_64.
+- Razorpay for payments, JourneyApps for barcode scanning, Firebase (Realtime DB + push), CleverTap /
+  MoEngage / Adjust / Branch (analytics + deep links), Unbxd (search).
+- Its UI strings are **externalised** (`assets/default_externalised_string.json`) and server-tunable.
+
+## 2. The finding that matters: the home page IS a product listing
+
+`in.dmart.activity.HomePagePLPV2` — **PLP = Product Listing Page**. The home screen is not a menu of
+categories; it is a **list of products**, with curated rails and banners mixed in.
+
+The relevant screens (`in.dmart.*`, 76 manifest references):
+
+| Screen | What it is |
+|---|---|
+| `activity.HomePagePLPV2` | **Home — a product listing** |
+| `category.CategoryBrowseActivity` | Category browse |
+| `product.ProductListActivity` | A PLP for a category/search |
+| `plp.sortfilterBottomSheet.SortFilterDialogActivity` | **Sort & Filter** sheet |
+| `dpdp.DynamicProductDetailActivity` | Product detail (+ `DPDPImageZoomActivity`) |
+| `dvc.DynamicViewCartActivityKT` | View cart |
+| `multisearch.MultiSearchResultActivity`, `search.SearchActivity` | Search + results |
+| `pincode.v2.PinCodeV2Activity`, `pincode.v3.PinCodeMapActivity` | **Pincode gate, before browsing** |
+| `slotSelection.DynamicSlotSelectionActivity` | Delivery **slot** selection |
+| `pupselection.PickUpPointActivity`, `pupinfo.*` | **Self pick-up point** selection |
+| `dpp.v2.DynamicPaymentPageActivity`, `webpayment.WebPaymentActivity`, `managecards.SavedCardsActivity` | Payment |
+| `orders.v2.activity.MyOrderListingV2Activity` / `MyOrderDetailsV2Activity` | Orders |
+| `quickreorder.QuickReorderV3Activity` | **Reorder from past orders** |
+| `notifyme.MySubscribedListActivity` | Back-in-stock / notify-me |
+| `sharecart.ShareCartActivity` | Share a cart |
+| `bogo.BoGoActivity`, `promo.PromoOffersActivity`, `promocoupon.PromoCouponsActivity` | Offers |
+| `landing.ReelDetailLandingActivity`, `videoplayer.VideoPlayerActivity` | Reels / video |
+| `myaccount.MyAccountActivity`, `myprofile.PersonalDetailActivity`, `deleteAccount.*`, `webhelpdmart.*` | Account, profile, help |
+
+## 3. Navigation
+
+`assets/bottom_nav_fallback.json` — **three** bottom tabs, and **no cart tab**:
+
+| Tab | Selected | Unselected |
+|---|---|---|
+| Home | `#25a541` | `#878787` |
+| Category | `#25a541` | `#878787` |
+| My Account | `#25a541` | `#878787` |
+
+Selected/unselected **icons** are supplied as separate PNGs; the tab bar background is white. Search is a
+**bar in the header**, not a tab. The cart is an action in the header.
+
+## 4. The PLP — product listing (our primary model)
+
+From the `plpV2*` and `sortFilter*` resources:
+
+- **Grid ⇄ list toggle**: `plpV2GridListingGridIcon` / `plpV2GridListingListIcon`, button
+  `bg #e9f6ec` + `stroke #25a541`. So **both layouts exist and the user chooses.**
+- **Sort**: `Sort` button → `Relevance` · `Price: Low to High` · `Price: High to Low`
+  (`sort_by_relevance`, `sort_by_low`, `sort_by_high`).
+- **Filter**: `Filter` button; the sheet is titled **`Filter & Sort`** (`sortFilterTitle`).
+- **Result count**: `Search results | {productCount} Products`; long lists show **`{productCount} & more`**.
+- **Empty state**: title *"We did not find any results for your selection"*, sub *"Try searching for
+  something else"*.
+- **Unavailable products** are shown, not hidden, with the CTA **`ADD`** / `ADD TO CART` and a
+  **`NOTIFY ME`** action (`notifyMeBtnPlpSlpTxt`).
+- **Quantity cap** is surfaced: *"Only {count} units available of this product"*
+  (`validateCartBottomSheetAvailableQtyText`), and bulk items open a sheet — *"Available in Bulk
+  Quantity"*, *"Enter quantity"*, *"(max {MAXQUANTITY} allowed)"*.
+
+## 5. Product card & product detail vocabulary
+
+- Price: **`DMart ₹`** label (`label_view_cart_dmart_price_with_RS`), `MRP ₹`, **`Save ₹`**,
+  **`OFF`** badge, **`You Save`**.
+- `Add to cart` / `ADD TO CART` / `ADD`; quantity **`QTY: {n}`**.
+- Out of stock → **`NOTIFY ME`**; **`View similar`** with the sheet *"Replace Out of Stock Items"*.
+- `pdp_home_pup = "Home delivery only"` — availability is stated per product.
+- **`SAVE FOR LATER`** and **`MOVE TO CART`** exist in the cart.
+
+## 6. Cart & bill summary
+
+- CTA: **`PROCEED TO CHECKOUT`**; empty cart → **`START SHOPPING`**.
+- Bill lines: `MRP` · `Delivery Fee` (shown as **`FREE`** when zero) · `Offer Discount` ·
+  `Special Offer Applied` · **`Total Amount to Pay`** · **`YOU SAVED`**.
+- Cart-upsell nudge: *"Forgot to buy something? Don't worry!"*.
+- Cart validation is a bottom sheet: *"Cart Update Alert!"*, *"Only {count} units available of this
+  product"*.
+
+## 7. Checkout: two delivery modes, then a slot
+
+`selectDeliveryModePage*` — the customer picks **HOME DELIVERY** *or* **SELF PICK UP**, and DMart nudges
+toward pickup: *"For Free Delivery, select a Pick-up Point."* Home delivery is captioned
+*"DELIVERY CHARGES EXTRA"*; pickup shows **`DELIVERY FREE`**.
+
+Then **slot selection**: *"Select Delivery time slot"*, `PICK SLOT`, `Change Slot`, and
+*"No Slots Available"* → `DISMISS` / `SAVE FOR LATER`.
+
+Payment: `Cash On Delivery (CoD)`, saved cards, `TOTAL AMOUNT PAYABLE`.
+
+Pincode gates everything: *"Enter 6 Digit Pincode"*, *"We do not deliver to your pincode"*,
+*"Sorry! service is NOT available in your area"*.
+
+## 8. Search
+
+- Fires from **3 characters** (`searchCharLimitForApi = 3`).
+- Suggestion chips: **`{searchTerm} in brands`** and **`{searchTerm} in categories`** (chip: white bg,
+  `#e2e2e2` stroke, `#373737` text; selected = brand-coloured fill + white text).
+- **`Recent Searches`** with a `Clear All`.
+- Placeholder copy is colloquial: **`Aapko Kya Chahiye?`** ("What do you want?") on the home search bar.
+
+## 9. Design tokens (roles we reuse; DMart's hues we do not)
+
+| Role | DMart | Our blue theme |
+|---|---|---|
+| Brand / selected | `#25a541` | `#1d4ed8` |
+| Brand tint (chips, buttons) | `#e9f6ec` | `#dbeafe` |
+| Primary text | `#373737` (soft black, **not** `#000`) | `#0f172a` |
+| Muted / secondary | `#878787` | `#64748b` |
+| Surface | `#ffffff` | `#ffffff` |
+| Page background | `#ffffff` / `#f5f5f5` | `#f8fafc` |
+| Search bar | bg `#F5F6F8`, stroke `#c6ced8` | blue-tinted |
+| Border / divider | `#e6e6e6`, `#ededed` | `#e2e8f0` |
+| Warm promo panel | `#fff1e4` / `#fcf0e2` | keep as-is if used |
+| Error panel | `#fceaea` bg, `#f36868` text | `#fee2e2` / `#dc2626` |
+
+Typeface is the platform default (`sans-serif` / `sans-serif-medium`) — no custom font.
+
+**Patterns worth copying:** text is soft-black not pure black; the selected chip/button is a **tint +
+stroke**, never a heavy fill; muted grey carries secondary labels; the PLP header is a compact row of
+`Sort` / `Filter` pills.
+
+## 10. Microcopy worth stealing
+
+`START SHOPPING` · `CONTINUE SHOPPING` · `PROCEED TO CHECKOUT` · `ADD TO CART` · `NOTIFY ME` ·
+`View similar` · `SAVE FOR LATER` · `MOVE TO CART` · `YOU SAVED` · `FREE` · `Recent Searches` ·
+*"We did not find any results for your selection"* · *"Forgot to buy something? Don't worry!"*
+
+## 11. What we adopt, and what we do not
+
+**Adopt**
+1. **The customer browses products, not the shop's item list.** Home becomes a product listing.
+2. Category chips/rail → a **PLP** with a **grid ⇄ list toggle**.
+3. Product card: image · name · unit · price · struck-through MRP · `OFF` badge · `ADD` · out-of-stock state.
+4. Search as a **bar in the header**, suggestions from 3 characters, **recent searches**.
+5. Cart as a **bill summary** with `YOU SAVED` and `FREE` delivery, then `PROCEED TO CHECKOUT`.
+6. Out-of-stock products stay **visible** with a clear state rather than disappearing.
+7. The wording in §10.
+
+**Do not adopt (deliberately)**
+- **Green.** We keep our blue (`#1d4ed8`).
+- **Pick-up points / delivery slots / reels / saved cards / share-cart.** Our shop is a single 3 km home
+  delivery radius with a fixed delivery fee — slots and pickup solve a problem we do not have.
+  *(Slots are worth revisiting if the shop ever wants them; see `BACKLOG.md`.)*
+- **Brand/category suggestion chips in search** — needs a brands index we do not have.
+
+**Open questions this raises for our app**
+- Our API's `/api/products` has **no `sort` parameter** (it orders in-stock-first, then name). A DMart-style
+  Sort control needs a small additive API change.
+- Our shop's **item list** still decides *which* products exist (`IN_THE_LIST`) and supplies the 14
+  categories — it just stops being the thing the customer browses.
+
+## 12. Unknowns (do not claim these)
+
+- Exact card dimensions, grid column count, spacing, elevation, animation — Compose, not in resources.
+- Whether the home PLP shows products by default or only after a category tap — needs runtime observation.
+- The real Sort/Filter option list beyond the three sort keys quoted.
+- Anything about behaviour: what a tap does, what is cached, what the network returns.
+
