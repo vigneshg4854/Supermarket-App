@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-enum class BottomTab { HOME, CATEGORIES, ORDERS, ACCOUNT }
+enum class BottomTab { HOME, CATEGORIES, CART, ORDERS, ACCOUNT }
 
 sealed interface AppDestination {
     data object LanguageSplash : AppDestination
@@ -270,6 +270,9 @@ class AppViewModel(val container: AppContainer) : ViewModel() {
     }
 
     fun selectTab(tab: BottomTab) {
+        if (tab == BottomTab.CART) {
+            activeCheckoutIdempotencyKey = UUID.randomUUID().toString()
+        }
         _backStack.value = listOf(AppDestination.Main(tab))
     }
 

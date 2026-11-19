@@ -405,35 +405,61 @@ private fun MainTabsScaffold(
                 if (state.basketSummary.lines.isNotEmpty() && (currentTab == BottomTab.HOME || currentTab == BottomTab.CATEGORIES)) {
                     FloatingBasketBar(
                         summary = state.basketSummary,
-                        onOpenBasket = { viewModel.navigateTo(AppDestination.Checkout) }
+                        onOpenBasket = { viewModel.selectTab(BottomTab.CART) }
                     )
                 }
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp,
+                    tonalElevation = 2.dp,
                     windowInsets = WindowInsets.navigationBars
                 ) {
                     val items = listOf(
                         Triple(BottomTab.HOME, s.navHome, Icons.Rounded.Home to Icons.Outlined.Home),
                         Triple(BottomTab.CATEGORIES, s.navCategories, Icons.Rounded.GridView to Icons.Outlined.GridView),
+                        Triple(BottomTab.CART, s.navCart, Icons.Rounded.ShoppingCart to Icons.Outlined.ShoppingCart),
                         Triple(BottomTab.ORDERS, s.navOrders, Icons.Rounded.ReceiptLong to Icons.Outlined.ReceiptLong),
                         Triple(BottomTab.ACCOUNT, s.navAccount, Icons.Rounded.Person to Icons.Outlined.Person)
                     )
+                    val cartItemCount = state.basketSummary.itemCount
                     items.forEach { (tab, label, icons) ->
                         val selected = currentTab == tab
                         NavigationBarItem(
                             selected = selected,
                             onClick = { viewModel.selectTab(tab) },
                             icon = {
-                                Icon(
-                                    imageVector = if (selected) icons.first else icons.second,
-                                    contentDescription = label
-                                )
+                                if (tab == BottomTab.CART && cartItemCount > 0) {
+                                    BadgedBox(
+                                        badge = {
+                                            Badge(
+                                                containerColor = MaterialTheme.colorScheme.primary,
+                                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                modifier = Modifier.testTag("nav_cart_badge")
+                                            ) {
+                                                Text(
+                                                    text = if (cartItemCount > 99) "99+" else cartItemCount.toString(),
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = if (selected) icons.first else icons.second,
+                                            contentDescription = "$label ($cartItemCount)"
+                                        )
+                                    }
+                                } else {
+                                    Icon(
+                                        imageVector = if (selected) icons.first else icons.second,
+                                        contentDescription = label
+                                    )
+                                }
                             },
                             label = {
                                 Text(
                                     text = label,
+                                    style = MaterialTheme.typography.labelSmall,
                                     maxLines = 1,
+                                    softWrap = false,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
@@ -464,7 +490,7 @@ private fun MainTabsScaffold(
                         filteredProducts = homeProducts,
                         onOpenAddressPicker = { viewModel.navigateTo(AppDestination.AddressManager(false)) },
                         onSearchQueryChange = { q -> viewModel.updateHomeSearchQuery(q) },
-                        onOpenBasket = { viewModel.navigateTo(AppDestination.Checkout) },
+                        onOpenBasket = { viewModel.selectTab(BottomTab.CART) },
                         onToggleLanguage = { viewModel.toggleLanguageLive() },
                         onOpenDemoControls = { viewModel.setShowDemoControlsSheet(true) },
                         onOpenCategoriesTab = { viewModel.selectTab(BottomTab.CATEGORIES) },
@@ -489,10 +515,38 @@ private fun MainTabsScaffold(
                         state = state,
                         onOpenCategory = { cid -> viewModel.navigateTo(AppDestination.CategoryPlp(cid)) },
                         onOpenSearch = { viewModel.navigateTo(AppDestination.Search) },
-                        onOpenBasket = { viewModel.navigateTo(AppDestination.Checkout) },
+                        onOpenBasket = { viewModel.selectTab(BottomTab.CART) },
                         onRetryError = { viewModel.setSimulationMode(ScreenSimulationMode.NORMAL) },
                         onCallShop = onCallShop,
                         onChangeAddress = { viewModel.navigateTo(AppDestination.AddressManager(false)) }
+                    )
+                }
+
+                BottomTab.CART -> {
+                    CheckoutScreen(
+                        state = state,
+                        getTimeSlots = { type, day -> viewModel.getTimeSlots(type, day) },
+                        onSelectFulfillmentType = { type -> viewModel.setFulfillmentType(type) },
+                        onIncrementItem = { pid -> viewModel.addOrIncrement(pid) },
+                        onDecrementItem = { pid -> viewModel.decrementOrRemove(pid) },
+                        onOpenFullBasket = { viewModel.navigateTo(AppDestination.Basket) },
+                        onChangeAddress = { viewModel.navigateTo(AppDestination.AddressManager(false)) },
+                        onRemoveUnavailable = { viewModel.removeUnavailableFromBasket() },
+                        onAcceptPriceChanges = { viewModel.acceptBasketPriceChanges() },
+                        onContinueShopping = { viewModel.selectTab(BottomTab.HOME) },
+                        onPlaceOrder = { method, confirmed, fulfillment, slotEn, slotTa, contact ->
+                            viewModel.submitOrder(
+                                paymentMethod = method,
+                                priceChangeConfirmed = confirmed,
+                                fulfillmentType = fulfillment,
+                                scheduledTimeLabelEn = slotEn,
+                                scheduledTimeLabelTa = slotTa,
+                                contactInfo = contact
+                            )
+                        },
+                        onCallShop = onCallShop,
+                        onBack = { viewModel.selectTab(BottomTab.HOME) },
+                        isBottomTab = true
                     )
                 }
 

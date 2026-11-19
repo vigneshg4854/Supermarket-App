@@ -5,8 +5,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -89,65 +91,67 @@ fun CategoriesScreen(
                 val productCountByCat = remember(state.listedProducts) {
                     state.listedProducts.groupingBy { it.categoryId }.eachCount()
                 }
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 156.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).testTag("categories_grid")
                 ) {
-                    items(state.categories.chunked(2), key = { it.first().id }) { pair ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    items(state.categories, key = { it.id }) { cat ->
+                        val count = productCountByCat[cat.id] ?: 0
+                        val secondaryLabel = if (s.language == AppLanguage.TA) cat.nameEn else cat.nameTa
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, ext.border),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 118.dp)
+                                .clickable { onOpenCategory(cat.id) }
+                                .testTag("category_card_${cat.id}")
                         ) {
-                            pair.forEach { cat ->
-                                val count = productCountByCat[cat.id] ?: 0
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, ext.border),
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minHeight = 110.dp)
-                                        .clickable { onOpenCategory(cat.id) }
-                                        .testTag("category_card_${cat.id}")
+                                        .size(46.dp)
+                                        .clip(CircleShape)
+                                        .background(ext.brandSoft),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Column(
-                                        modifier = Modifier.padding(14.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(46.dp)
-                                                .clip(CircleShape)
-                                                .background(ext.brandSoft),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = categoryIconFor(cat.iconKey),
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                        Text(
-                                            text = cat.displayName(s.language),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = String.format(s.productsCountFormat, count),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = ext.subtleText
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = categoryIconFor(cat.iconKey),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
                                 }
+                                Text(
+                                    text = cat.displayName(s.language),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = secondaryLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = ext.mutedText,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = String.format(s.productsCountFormat, count),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = ext.subtleText
+                                )
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
-                    item { Spacer(Modifier.height(80.dp)) }
                 }
             }
         }
@@ -265,44 +269,31 @@ fun CategoryPlpScreen(
                             onCta = onCallShop
                         )
                     } else {
-                        LazyColumn(
-                            contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(minSize = 164.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.weight(1f).testTag("category_plp_grid")
                         ) {
-                            if (state.layoutMode == CatalogLayoutMode.LIST) {
-                                items(products, key = { it.id }) { product ->
-                                    ProductCard(
-                                        product = product,
-                                        qtyInBasket = qtyByProductId[product.id] ?: 0,
-                                        layoutMode = CatalogLayoutMode.LIST,
-                                        canOrder = state.canOrderNow,
-                                        onOpenDetail = { onOpenProductDetail(product.id) },
-                                        onAdd = { onAddProduct(product.id) },
-                                        onDecrement = { onDecrementProduct(product.id) }
+                            items(
+                                items = products,
+                                key = { it.id },
+                                span = {
+                                    GridItemSpan(
+                                        if (state.layoutMode == CatalogLayoutMode.LIST) maxLineSpan else 1
                                     )
                                 }
-                            } else {
-                                items(products.chunked(2), key = { it.first().id }) { pair ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        pair.forEach { product ->
-                                            ProductCard(
-                                                product = product,
-                                                qtyInBasket = qtyByProductId[product.id] ?: 0,
-                                                layoutMode = CatalogLayoutMode.GRID,
-                                                canOrder = state.canOrderNow,
-                                                onOpenDetail = { onOpenProductDetail(product.id) },
-                                                onAdd = { onAddProduct(product.id) },
-                                                onDecrement = { onDecrementProduct(product.id) },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                                    }
-                                }
+                            ) { product ->
+                                ProductCard(
+                                    product = product,
+                                    qtyInBasket = qtyByProductId[product.id] ?: 0,
+                                    layoutMode = state.layoutMode,
+                                    canOrder = state.canOrderNow,
+                                    onOpenDetail = { onOpenProductDetail(product.id) },
+                                    onAdd = { onAddProduct(product.id) },
+                                    onDecrement = { onDecrementProduct(product.id) }
+                                )
                             }
                         }
                     }

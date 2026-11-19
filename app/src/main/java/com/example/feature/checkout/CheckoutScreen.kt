@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,9 +60,12 @@ fun CheckoutScreen(
         contactInfo: CheckoutContactInfo
     ) -> Unit,
     onCallShop: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    isBottomTab: Boolean = false
 ) {
-    BackHandler { onBack() }
+    if (!isBottomTab) {
+        BackHandler { onBack() }
+    }
     val s = LocalStrings.current
     val ext = LocalAmmanColors.current
     val quote = state.checkoutQuote
@@ -123,6 +127,7 @@ fun CheckoutScreen(
     val fullSlotLabelTa = selectedSlot?.let { "$dayLabelTa • ${it.labelTa}" } ?: "$dayLabelTa • உடனடி"
 
     Scaffold(
+        contentWindowInsets = if (isBottomTab) WindowInsets(0.dp) else ScaffoldDefaults.contentWindowInsets,
         topBar = {
             TopAppBar(
                 title = {
@@ -133,13 +138,15 @@ fun CheckoutScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("checkout_back_btn")
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = s.backAction)
+                    if (!isBottomTab) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("checkout_back_btn")
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = s.backAction)
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -151,7 +158,7 @@ fun CheckoutScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .navigationBarsPadding()
+                            .then(if (isBottomTab) Modifier else Modifier.navigationBarsPadding())
                             .imePadding()
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -230,10 +237,19 @@ fun CheckoutScreen(
                                 Spacer(Modifier.width(10.dp))
                                 Text(text = s.placingOrderBtn, fontWeight = FontWeight.Bold)
                             } else {
-                                val cta = if (selectedPayment == PaymentMethod.PAY_NOW_UPI) {
+                                val isUpiQr = selectedPayment == PaymentMethod.PAY_NOW_UPI
+                                val cta = if (isUpiQr) {
                                     s.payAndPlaceOrderBtn
                                 } else {
                                     s.placeOrderBtn
+                                }
+                                if (isUpiQr) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.QrCode2,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
                                 }
                                 Text(
                                     text = "$cta • ${quote.summary.grandTotal.formatRupees()}",
@@ -604,26 +620,31 @@ fun CheckoutScreen(
                             )
 
                             val isPickup = fulfillmentType == FulfillmentType.PICKUP
+                            val codSelected = selectedPayment == PaymentMethod.COD || selectedPayment == PaymentMethod.UPI_AT_DOOR
                             PaymentOptionTile(
                                 title = if (isPickup) s.paymentCounterCashTitle else s.paymentCodTitle,
                                 subtitle = if (isPickup) s.paymentCounterCashSub else s.paymentCodSub,
-                                selected = selectedPayment == PaymentMethod.COD,
+                                leadingIcon = Icons.Rounded.Payments,
+                                chips = listOf(
+                                    Icons.Rounded.CurrencyRupee to s.codChipCash,
+                                    Icons.Rounded.QrCodeScanner to (if (isPickup) s.codChipCounterUpi else s.codChipDoorstepUpi),
+                                    Icons.Rounded.CreditCard to s.codChipPosCards
+                                ),
+                                selected = codSelected,
                                 onClick = { selectedPayment = PaymentMethod.COD },
                                 testTag = "pay_option_cod"
-                            )
-
-                            PaymentOptionTile(
-                                title = if (isPickup) s.paymentCounterUpiTitle else s.paymentUpiDoorTitle,
-                                subtitle = if (isPickup) s.paymentCounterUpiSub else s.paymentUpiDoorSub,
-                                selected = selectedPayment == PaymentMethod.UPI_AT_DOOR,
-                                onClick = { selectedPayment = PaymentMethod.UPI_AT_DOOR },
-                                testTag = "pay_option_upi_door"
                             )
 
                             if (state.shopSettings.payNowUpiEnabled) {
                                 PaymentOptionTile(
                                     title = s.paymentPayNowUpiTitle,
                                     subtitle = s.paymentPayNowUpiSub,
+                                    leadingIcon = Icons.Rounded.QrCode2,
+                                    chips = listOf(
+                                        Icons.Rounded.QrCode2 to s.upiQrChipLiveQr,
+                                        Icons.Rounded.Timer to s.upiQrChipTimer,
+                                        Icons.Rounded.Smartphone to s.upiQrChipAnyApp
+                                    ),
                                     selected = selectedPayment == PaymentMethod.PAY_NOW_UPI,
                                     onClick = { selectedPayment = PaymentMethod.PAY_NOW_UPI },
                                     testTag = "pay_option_pay_now_upi"
@@ -631,7 +652,7 @@ fun CheckoutScreen(
                             }
 
                             val codNotice = if (s.language == AppLanguage.TA) state.shopSettings.codNoticeTa else state.shopSettings.codNoticeEn
-                            if (!codNotice.isNullOrBlank() && selectedPayment == PaymentMethod.COD && !isPickup) {
+                            if (!codNotice.isNullOrBlank() && codSelected && !isPickup) {
                                 Surface(shape = RoundedCornerShape(8.dp), color = ext.brandSoft) {
                                     Text(
                                         text = codNotice,
@@ -658,17 +679,20 @@ fun CheckoutScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PaymentOptionTile(
     title: String,
     subtitle: String,
+    leadingIcon: ImageVector,
+    chips: List<Pair<ImageVector, String>>,
     selected: Boolean,
     onClick: () -> Unit,
     testTag: String
 ) {
     val ext = LocalAmmanColors.current
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = if (selected) ext.brandSoft else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
@@ -679,15 +703,81 @@ private fun PaymentOptionTile(
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            RadioButton(selected = selected, onClick = onClick)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleSmall)
-                Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                RadioButton(selected = selected, onClick = onClick)
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = leadingIcon,
+                            contentDescription = null,
+                            tint = if (selected) MaterialTheme.colorScheme.primary else ext.mutedText,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ext.mutedText
+                    )
+                }
+            }
+
+            if (chips.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 46.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    chips.forEach { (icon, label) ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) ext.brandStroke else ext.border
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = if (selected) MaterialTheme.colorScheme.primary else ext.mutedText,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

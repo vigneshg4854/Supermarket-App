@@ -19,7 +19,7 @@ object MockCatalogData {
         freeDeliveryMinPaise = 0, // Default per handoff section 10: Minimum 0 (all free)
         belowMinimumRule = BelowMinimumRule.FREE_ALL,
         deliveryFeePaise = 3000, // ₹30 when CHARGE_FEE rule is enabled
-        payNowUpiEnabled = false, // Default per handoff section 10: Off by default
+        payNowUpiEnabled = true, // Enabled by default so Pay with UPI (QR Code) is immediately available
         maxOpenOrdersPerCustomer = 2,
         substitutionTimeoutSeconds = 300, // 5 minutes
         codNoticeEn = null,

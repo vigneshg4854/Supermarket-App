@@ -14,9 +14,9 @@ val SlateInk = Color(0xFF0F172A)          // Primary text
 val SlateMuted = Color(0xFF475569)        // Secondary text (high contrast >= 7:1 on white)
 val SlateSubtle = Color(0xFF64748B)       // Muted caption text (>= 4.5:1 on white)
 val SurfaceWhite = Color(0xFFFFFFFF)      // Card & sheet surface
-val PageBackground = Color(0xFFF8FAFC)    // Page canvas background
+val PageBackground = Color(0xFFF1F5F9)    // Soft cool canvas so white cards pop cleanly
 val DividerBorder = Color(0xFFE2E8F0)     // Hairline borders & dividers
-val DisabledSurface = Color(0xFFF1F5F9)   // Out-of-stock / disabled surface
+val DisabledSurface = Color(0xFFE8EEF5)   // Out-of-stock / disabled surface
 
 // Semantic Status & Promo Panels (All >= 4.5:1 text contrast)
 val SavingsGreen = Color(0xFF15803D)      // YOU SAVED, FREE delivery, In-Radius

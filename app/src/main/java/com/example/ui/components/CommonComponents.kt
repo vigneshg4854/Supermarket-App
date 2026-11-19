@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -591,7 +592,25 @@ fun EmptyStatePanel(
 }
 
 /**
- * Product Artwork Placeholder — designed so products without photos look clean, legible, and fast on 2 GB RAM phones.
+ * Clean category icon resolver for product media containers.
+ */
+private fun productCategoryIcon(categoryId: String): ImageVector = when (categoryId) {
+    "c_rice" -> Icons.Rounded.Grass
+    "c_dals" -> Icons.Rounded.Grain
+    "c_spices" -> Icons.Rounded.LocalFireDepartment
+    "c_oils" -> Icons.Rounded.WaterDrop
+    "c_flour" -> Icons.Rounded.BakeryDining
+    "c_dairy" -> Icons.Rounded.EggAlt
+    "c_snacks" -> Icons.Rounded.EmojiFoodBeverage
+    "c_household" -> Icons.Rounded.CleaningServices
+    "c_personal" -> Icons.Rounded.Spa
+    "c_fresh" -> Icons.Rounded.Eco
+    else -> Icons.Rounded.ShoppingBag
+}
+
+/**
+ * Compact square Product Artwork Placeholder (used in List rows, Basket, and Detail sheets).
+ * Renders a crisp elevated icon medallion without truncated brand strings.
  */
 @Composable
 fun ProductThumbnail(
@@ -599,49 +618,40 @@ fun ProductThumbnail(
     sizeDp: Int,
     modifier: Modifier = Modifier
 ) {
-    val bgColor = Color(product.accentHex)
-    val icon = when (product.categoryId) {
-        "c_rice" -> Icons.Rounded.Grass
-        "c_dals" -> Icons.Rounded.Grain
-        "c_spices" -> Icons.Rounded.LocalFireDepartment
-        "c_oils" -> Icons.Rounded.WaterDrop
-        "c_flour" -> Icons.Rounded.BakeryDining
-        "c_dairy" -> Icons.Rounded.EggAlt
-        "c_snacks" -> Icons.Rounded.EmojiFoodBeverage
-        "c_household" -> Icons.Rounded.CleaningServices
-        "c_personal" -> Icons.Rounded.Spa
-        "c_fresh" -> Icons.Rounded.Eco
-        else -> Icons.Rounded.ShoppingBag
-    }
+    val ext = LocalAmmanColors.current
+    val bgColor = if (product.availableToday) Color(product.accentHex) else ext.disabledBg
+    val icon = productCategoryIcon(product.categoryId)
+
     Box(
         modifier = modifier
             .size(sizeDp.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (product.availableToday) bgColor else LocalAmmanColors.current.disabledBg),
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(bgColor, bgColor.copy(alpha = 0.55f))
+                )
+            ),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (product.availableToday) MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
-                else LocalAmmanColors.current.subtleText,
-                modifier = Modifier.size((sizeDp * 0.44f).dp)
-            )
-            if (sizeDp >= 64) {
-                Text(
-                    text = product.brandEn.take(8),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = LocalAmmanColors.current.mutedText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+        Surface(
+            shape = CircleShape,
+            color = Color.White.copy(alpha = if (product.availableToday) 0.92f else 0.6f),
+            shadowElevation = if (product.availableToday) 1.dp else 0.dp,
+            modifier = Modifier.size((sizeDp * 0.58f).dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (product.availableToday) MaterialTheme.colorScheme.primary else ext.subtleText,
+                    modifier = Modifier.size((sizeDp * 0.34f).dp)
                 )
             }
         }
         if (product.isWeighed) {
             Surface(
-                shape = RoundedCornerShape(4.dp),
-                color = LocalAmmanColors.current.warningBg,
+                shape = RoundedCornerShape(5.dp),
+                color = ext.warningBg,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(4.dp)
@@ -649,7 +659,8 @@ fun ProductThumbnail(
                 Text(
                     text = LocalStrings.current.estimatedBadge,
                     style = MaterialTheme.typography.labelSmall,
-                    color = LocalAmmanColors.current.warningText,
+                    color = ext.warningText,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                 )
             }
@@ -658,8 +669,8 @@ fun ProductThumbnail(
 }
 
 /**
- * DMart-inspired Product Card supporting both Grid and List layouts, Tamil/English fallback,
- * crossed-out MRP, OFF badge, weighed-item estimate badge, and visible "Not available today" state.
+ * Polished Grocery Product Card supporting uniform-height Grid cells and spacious List rows,
+ * full English + Tamil bilingual labels, non-overlapping badges, and aligned bottom actions.
  */
 @Composable
 fun ProductCard(
@@ -676,13 +687,19 @@ fun ProductCard(
     val ext = LocalAmmanColors.current
     val name = product.displayName(s.language)
     val secondary = product.secondaryName(s.language)
+    val available = product.availableToday
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (product.availableToday) MaterialTheme.colorScheme.surface else ext.disabledBg.copy(alpha = 0.65f),
-        border = BorderStroke(1.dp, ext.border),
+        shape = RoundedCornerShape(16.dp),
+        color = if (available) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+        shadowElevation = if (available) 2.dp else 0.dp,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (qtyInBasket > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else ext.border
+        ),
         modifier = modifier
             .fillMaxWidth()
+            .then(if (layoutMode == CatalogLayoutMode.GRID) Modifier.height(294.dp) else Modifier)
             .clickable(onClick = onOpenDetail)
             .testTag("product_card_${product.id}")
     ) {
@@ -694,14 +711,15 @@ fun ProductCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ProductThumbnail(product = product, sizeDp = 72)
-                Column(modifier = Modifier.weight(1f)) {
+                ProductThumbnail(product = product, sizeDp = 76)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     ProductTitleAndMeta(
                         name = name,
                         secondary = secondary,
                         packSize = product.packSize,
                         isWeighed = product.isWeighed,
-                        available = product.availableToday
+                        available = available,
+                        showPackSizeInline = true
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
@@ -721,50 +739,136 @@ fun ProductCard(
                 }
             }
         } else {
+            // Grid Card: uniform 294.dp height with full-bleed top media hero & bottom-aligned CTA
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
+                    .fillMaxSize()
+                    .padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    ProductThumbnail(
-                        product = product,
-                        sizeDp = 82,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                    product.discountPercent?.takeIf { it > 0 && product.availableToday }?.let { pct ->
+                // Edge-to-edge rounded media hero container (zero badge/icon collision!)
+                val heroTint = if (available) Color(product.accentHex) else ext.disabledBg
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(104.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(heroTint, heroTint.copy(alpha = 0.45f))
+                            )
+                        )
+                ) {
+                    // Centered crisp circular icon medallion
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = if (available) 0.94f else 0.65f),
+                        shadowElevation = if (available) 2.dp else 0.dp,
+                        modifier = Modifier
+                            .size(54.dp)
+                            .align(Alignment.Center)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = productCategoryIcon(product.categoryId),
+                                contentDescription = null,
+                                tint = if (available) MaterialTheme.colorScheme.primary else ext.subtleText,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+
+                    // Top-left crisp discount badge
+                    product.discountPercent?.takeIf { it > 0 && available }?.let { pct ->
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = ext.savingsBg,
-                            modifier = Modifier.align(Alignment.TopStart)
+                            color = ext.savingsText,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(6.dp)
                         ) {
                             Text(
                                 text = String.format(s.offBadgeFormat, pct),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = ext.savingsText,
+                                color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
                     }
+
+                    // Top-right Estimated weight badge (only for loose weighed items)
+                    if (product.isWeighed) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = ext.warningBg,
+                            border = BorderStroke(0.75.dp, ext.warningStroke.copy(alpha = 0.5f)),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                        ) {
+                            Text(
+                                text = s.estimatedBadge,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ext.warningText,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    // Bottom-left compact pack-size pill inside media container
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = Color.White.copy(alpha = 0.9f),
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(6.dp)
+                    ) {
+                        Text(
+                            text = product.packSize,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
                 }
-                ProductTitleAndMeta(
-                    name = name,
-                    secondary = secondary,
-                    packSize = product.packSize,
-                    isWeighed = product.isWeighed,
-                    available = product.availableToday
-                )
-                ProductPriceBlock(product = product)
-                ProductActionControl(
-                    product = product,
-                    qty = qtyInBasket,
-                    canOrder = canOrder,
-                    onAdd = onAdd,
-                    onDecrement = onDecrement,
-                    fullWidth = true
-                )
+
+                // Title, bilingual companion label, flexible spacer, price, and locked bottom button
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    ProductTitleAndMeta(
+                        name = name,
+                        secondary = secondary,
+                        packSize = product.packSize,
+                        isWeighed = product.isWeighed,
+                        available = available,
+                        showPackSizeInline = false
+                    )
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    ProductPriceBlock(product = product)
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    ProductActionControl(
+                        product = product,
+                        qty = qtyInBasket,
+                        canOrder = canOrder,
+                        onAdd = onAdd,
+                        onDecrement = onDecrement,
+                        fullWidth = true
+                    )
+                }
             }
         }
     }
@@ -776,13 +880,15 @@ private fun ProductTitleAndMeta(
     secondary: String?,
     packSize: String,
     isWeighed: Boolean,
-    available: Boolean
+    available: Boolean,
+    showPackSizeInline: Boolean = true
 ) {
     val s = LocalStrings.current
     val ext = LocalAmmanColors.current
     Text(
         text = name,
         style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
         color = if (available) MaterialTheme.colorScheme.onSurface else ext.mutedText,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis
@@ -791,30 +897,40 @@ private fun ProductTitleAndMeta(
         Text(
             text = secondary,
             style = MaterialTheme.typography.bodySmall,
-            color = ext.subtleText,
+            color = ext.mutedText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }
-    Spacer(modifier = Modifier.height(2.dp))
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text(
-            text = packSize,
-            style = MaterialTheme.typography.labelMedium,
-            color = ext.mutedText
-        )
-        if (isWeighed) {
+    if (showPackSizeInline) {
+        Spacer(modifier = Modifier.height(2.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             Text(
-                text = "• ${s.finalPriceAfterWeighing}",
-                style = MaterialTheme.typography.labelSmall,
-                color = ext.warningText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                text = packSize,
+                style = MaterialTheme.typography.labelMedium,
+                color = ext.mutedText
             )
+            if (isWeighed) {
+                Text(
+                    text = "• ${s.finalPriceAfterWeighing}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ext.warningText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
+    } else if (isWeighed) {
+        Text(
+            text = s.finalPriceAfterWeighing,
+            style = MaterialTheme.typography.labelSmall,
+            color = ext.warningText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -822,7 +938,7 @@ private fun ProductTitleAndMeta(
 fun ProductPriceBlock(product: Product) {
     val s = LocalStrings.current
     val ext = LocalAmmanColors.current
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -835,7 +951,7 @@ fun ProductPriceBlock(product: Product) {
             )
             if (product.hasSavings && product.mrp != null) {
                 Text(
-                    text = "${s.mrpPrefix}${product.mrp!!.formatRupees()}",
+                    text = product.mrp!!.formatRupees(),
                     style = MaterialTheme.typography.bodySmall,
                     color = ext.subtleText,
                     textDecoration = TextDecoration.LineThrough
@@ -848,7 +964,8 @@ fun ProductPriceBlock(product: Product) {
                 text = "${s.savePrefix}${saved.formatRupees()}",
                 style = MaterialTheme.typography.labelSmall,
                 color = ext.savingsText,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
             )
         }
     }
@@ -968,12 +1085,14 @@ fun ProductActionControl(
 
 /**
  * Top-right header Shopping Cart icon button with live item-count badge.
+ * Supports both light TopAppBars and dark branded hero headers via [onDarkSurface].
  */
 @Composable
 fun HeaderCartIconButton(
     itemCount: Int,
     onClick: () -> Unit,
     testTag: String = "header_cart_button",
+    onDarkSurface: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val s = LocalStrings.current
@@ -990,7 +1109,7 @@ fun HeaderCartIconButton(
             badge = {
                 if (hasItems) {
                     Badge(
-                        containerColor = MaterialTheme.colorScheme.primary,
+                        containerColor = if (onDarkSurface) ext.warmPromoAccent else MaterialTheme.colorScheme.primary,
                         contentColor = Color.White,
                         modifier = Modifier.testTag("${testTag}_badge")
                     ) {
@@ -1005,15 +1124,25 @@ fun HeaderCartIconButton(
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(if (hasItems) ext.brandSoft else Color.Transparent),
+                    .background(
+                        when {
+                            onDarkSurface -> Color.White.copy(alpha = 0.16f)
+                            hasItems -> ext.brandSoft
+                            else -> Color.Transparent
+                        }
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ShoppingCart,
                     contentDescription = if (hasItems) "${s.basketTitle} ($itemCount)" else s.basketTitle,
-                    tint = if (hasItems) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    tint = when {
+                        onDarkSurface -> Color.White
+                        hasItems -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.onSurface
+                    }
                 )
             }
         }

@@ -1,11 +1,15 @@
 package com.example.feature.catalog
 
+import android.app.Activity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,13 +20,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import com.example.core.i18n.LocalStrings
 import com.example.core.model.*
 import com.example.ui.AmmanUiState
@@ -30,9 +37,11 @@ import com.example.ui.components.*
 import com.example.ui.theme.LocalAmmanColors
 
 /**
- * Screen 4: Home Screen following the amman-store + DMart Ready structure:
- * Delivery bar -> Header Search bar -> Dynamic Delivery Info Line -> Two-Tone Promo Cards ->
- * Order Again (1-tap Reorder) shelf -> 4-up Shop by Category Grid -> Daily Essentials PLP (Grid/List + Sort/Filter).
+ * Main Storefront Screen for Sri Amman Stores:
+ * Clean, airy branded Royal-Blue hero header (Brand + Open pill + Language + Cart,
+ * full-width Delivery Location pill, elevated Search Pill) -> Dynamic Delivery Promise ribbon ->
+ * Adaptive LazyVerticalGrid displaying highlights, Order Again, Categories, bilingual filter chips,
+ * and uniformly aligned 2-column ProductCards with English & Tamil labels.
  */
 @Composable
 fun HomeScreen(
@@ -60,6 +69,17 @@ fun HomeScreen(
     val ext = LocalAmmanColors.current
     var showSortSheet by remember { mutableStateOf(false) }
 
+    // Ensure crisp light status-bar icons while the dark royal-blue hero header is on screen
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = false
+        onDispose {
+            controller?.isAppearanceLightStatusBars = true
+        }
+    }
+
     val qtyByProductId = remember(state.basketSummary.lines) {
         state.basketSummary.lines.associate { it.product.id to it.item.qty }
     }
@@ -68,13 +88,11 @@ fun HomeScreen(
         state.orders.filter { it.status == OrderStatus.DELIVERED }
     }
 
-    // Categories that have products in the current catalog
     val categoriesWithProducts = remember(state.categories, state.listedProducts) {
         val catIds = state.listedProducts.map { it.categoryId }.toSet()
         state.categories.filter { it.id in catIds }
     }
 
-    // Group filtered products by category when "All" is selected for a clean category-based grid
     val groupedByCategory = remember(filteredProducts, state.categories, state.selectedHomeCategoryId) {
         val byCatId = filteredProducts.groupBy { it.categoryId }
         state.categories.mapNotNull { cat ->
@@ -89,197 +107,215 @@ fun HomeScreen(
             .background(MaterialTheme.colorScheme.background)
             .testTag("home_screen")
     ) {
-        // Sticky Brand & Delivery Location Header
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 1.dp,
-            modifier = Modifier.fillMaxWidth()
+        // Redesigned Airy Branded Hero Header (2 clean tiers + elevated search pill)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(ext.headerStart, ext.headerEnd)
+                    )
+                )
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Row 1: Shop name + Open/Closed pill + Lang switch + Cart + Demo Lab
+                // Tier 1: Spacious Brand Lockup (Left) + ONLY Language & Cart (Right)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = state.shopSettings.displayName(s.language),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            ShopStatusChip(settings = state.shopSettings)
-                        }
-                        Text(
-                            text = if (state.language == AppLanguage.TA) {
-                                "${state.shopSettings.nameEn} • ${state.shopSettings.areaTa}"
-                            } else {
-                                "${state.shopSettings.nameTa} • ${state.shopSettings.areaEn}"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ext.subtleText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-
-                        // Delivery Location Tap Bar
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .padding(top = 2.dp)
-                                .clickable(onClick = onOpenAddressPicker)
-                                .testTag("home_delivery_address_bar")
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            val addr = state.selectedAddress
                             Icon(
-                                imageVector = if (addr != null && !addr.isWithinRadius) Icons.Rounded.LocationOff else Icons.Rounded.LocationOn,
+                                imageVector = Icons.Rounded.Storefront,
                                 contentDescription = null,
-                                tint = if (addr != null && !addr.isWithinRadius) ext.errorPanelText else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
+                                tint = Color.White,
+                                modifier = Modifier.size(21.dp)
                             )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = state.shopSettings.displayName(s.language),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                ShopStatusChipOnDark(settings = state.shopSettings)
+                            }
                             Text(
-                                text = if (addr != null) {
-                                    "${addr.label}: ${addr.addressLine}"
+                                text = if (state.language == AppLanguage.TA) {
+                                    state.shopSettings.nameEn
                                 } else {
-                                    s.selectDeliveryAddress
+                                    state.shopSettings.nameTa
                                 },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (addr != null && !addr.isWithinRadius) ext.errorPanelText else ext.mutedText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.8f),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.KeyboardArrowDown,
-                                contentDescription = s.changeAction,
-                                tint = ext.mutedText,
-                                modifier = Modifier.size(16.dp)
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        // Instant Tamil <-> English toggle pill
+                        // Crisp Glassmorphic Tamil <-> English Toggle Pill
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = ext.brandSoft,
-                            border = BorderStroke(1.dp, ext.brandStroke),
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.White.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.32f)),
                             modifier = Modifier
                                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                 .clickable(onClick = onToggleLanguage)
                                 .testTag("home_language_toggle")
                         ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp)) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            ) {
                                 Text(
-                                    text = if (state.language == AppLanguage.TA) "En" else "தமிழ்",
+                                    text = if (state.language == AppLanguage.TA) "EN" else "தமிழ்",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = Color.White
                                 )
                             }
                         }
 
-                        // Experiment / QA Controls quick button
-                        IconButton(
-                            onClick = onOpenDemoControls,
-                            modifier = Modifier.size(48.dp).testTag("home_demo_lab_btn")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Tune,
-                                contentDescription = s.experimentControlsSetting,
-                                tint = ext.mutedText
-                            )
-                        }
-
-                        // Shopping Cart icon with live item count badge at top-right corner
+                        // Top-Right Shopping Cart with Live Count Badge
                         HeaderCartIconButton(
                             itemCount = state.basketSummary.itemCount,
                             onClick = onOpenBasket,
-                            testTag = "home_header_cart_btn"
+                            testTag = "home_header_cart_btn",
+                            onDarkSurface = true
                         )
                     }
                 }
 
-                // Live Search Input Field (filters English, Tamil, and transliterated Tamil names inline)
-                OutlinedTextField(
-                    value = state.homeSearchQuery,
-                    onValueChange = onSearchQueryChange,
-                    placeholder = {
-                        Text(
-                            text = s.searchPlaceholder,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = ext.mutedText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = s.searchTitle,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    trailingIcon = {
-                        if (state.homeSearchQuery.isNotEmpty()) {
-                            IconButton(
-                                onClick = { onSearchQueryChange("") },
-                                modifier = Modifier.size(48.dp).testTag("home_search_clear_btn")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = s.clearFilters,
-                                    tint = ext.mutedText
-                                )
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium,
+                // Tier 2: Full-Width Uncluttered Delivery Location Pill
+                val addr = state.selectedAddress
+                val isOutOfRadius = addr != null && !addr.isWithinRadius
+                Surface(
                     shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = ext.brandSoft,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = ext.brandStroke
-                    ),
+                    color = if (isOutOfRadius) ext.errorPanelBg else Color.White.copy(alpha = 0.14f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("home_search_input")
-                )
-
-                // Dynamic Delivery Rule Line (always rendered from ShopSettings)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        .defaultMinSize(minHeight = 44.dp)
+                        .clickable(onClick = onOpenAddressPicker)
+                        .testTag("home_delivery_address_bar")
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.LocalShipping,
-                        contentDescription = null,
-                        tint = ext.savingsText,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = formatDeliveryInfoLine(state.shopSettings),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = ext.savingsText
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isOutOfRadius) Icons.Rounded.LocationOff else Icons.Rounded.LocationOn,
+                            contentDescription = null,
+                            tint = if (isOutOfRadius) ext.errorPanelText else Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = if (addr != null) {
+                                "${addr.label} • ${addr.addressLine}"
+                            } else {
+                                s.selectDeliveryAddress
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = if (isOutOfRadius) ext.errorPanelText else Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = s.changeAction,
+                            tint = if (isOutOfRadius) ext.errorPanelText else Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                // Tier 3: Elevated Pure-White Search Bar (English, Tamil, Tanglish)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White,
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedTextField(
+                        value = state.homeSearchQuery,
+                        onValueChange = onSearchQueryChange,
+                        placeholder = {
+                            Text(
+                                text = s.searchPlaceholder,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ext.subtleText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = s.searchTitle,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        trailingIcon = {
+                            if (state.homeSearchQuery.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { onSearchQueryChange("") },
+                                    modifier = Modifier.size(48.dp).testTag("home_search_clear_btn")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = s.clearFilters,
+                                        tint = ext.mutedText
+                                    )
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White,
+                            focusedBorderColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Transparent
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_search_input")
                     )
                 }
             }
@@ -318,23 +354,58 @@ fun HomeScreen(
             }
             ScreenSimulationMode.NORMAL, ScreenSimulationMode.OFFLINE -> {
                 val isSearching = state.homeSearchQuery.isNotBlank()
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = 96.dp),
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 160.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("home_products_grid"),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    // Subtle Delivery Promise Pill at top of scroll body
                     if (!isSearching) {
-                        // 1. Two-tone quick highlight cards (amman-store pattern)
-                        item(key = "promo_cards") {
+                        item(key = "delivery_promise_strip", span = { GridItemSpan(maxLineSpan) }) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = ext.savingsBg.copy(alpha = 0.75f),
+                                border = BorderStroke(1.dp, ext.savingsText.copy(alpha = 0.18f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.LocalShipping,
+                                        contentDescription = null,
+                                        tint = ext.savingsText,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = formatDeliveryInfoLine(state.shopSettings),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = ext.savingsText,
+                                        maxLines = 2
+                                    )
+                                }
+                            }
+                        }
+
+                        // 1. Refined Horizontal Store Highlights
+                        item(key = "promo_cards", span = { GridItemSpan(maxLineSpan) }) {
                             LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 item {
                                     TwoToneHighlightCard(
                                         icon = Icons.Rounded.TwoWheeler,
                                         title = s.promoCardFreeTitle,
-                                        subtitle = formatDeliveryInfoLine(state.shopSettings),
+                                        subtitle = s.promoCardFreeSub,
                                         bgColor = ext.brandTint,
                                         accentColor = MaterialTheme.colorScheme.primary,
                                         onClick = onOpenAddressPicker
@@ -365,16 +436,17 @@ fun HomeScreen(
                             }
                         }
 
-                        // 2. "Order Again" shelf (Fastest repeat path — UJ-1!)
+                        // 2. "Order Again" Shelf (1-Tap Reorder)
                         if (pastDeliveredOrders.isNotEmpty()) {
-                            item(key = "order_again_shelf") {
+                            item(key = "order_again_shelf", span = { GridItemSpan(maxLineSpan) }) {
                                 Column(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                    modifier = Modifier.fillMaxWidth(),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
                                         text = s.orderAgainTitle,
                                         style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onBackground
                                     )
                                     pastDeliveredOrders.take(2).forEach { order ->
@@ -387,10 +459,10 @@ fun HomeScreen(
                             }
                         }
 
-                        // 3. "Shop by Category" 4-up grid (amman-store pattern)
-                        item(key = "category_grid_section") {
+                        // 3. "Shop by Category" 4-up Grid
+                        item(key = "category_grid_section", span = { GridItemSpan(maxLineSpan) }) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Row(
@@ -400,13 +472,14 @@ fun HomeScreen(
                                 ) {
                                     Text(
                                         text = s.shopByCategoryTitle,
-                                        style = MaterialTheme.typography.titleMedium
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
                                     )
                                     TextButton(
                                         onClick = onOpenCategoriesTab,
                                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                     ) {
-                                        Text(text = s.seeAll)
+                                        Text(text = s.seeAll, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
 
@@ -432,42 +505,45 @@ fun HomeScreen(
                         }
                     }
 
-                    // 4. Category-Based Product Grid Header + Interactive Category Filter Chips (English & Tamil)
-                    item(key = "plp_header") {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // 4. Daily Essentials Header + High-Contrast Bilingual Category Filter Chips
+                    item(key = "plp_header", span = { GridItemSpan(maxLineSpan) }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = s.allProductsTitle,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 4.dp)
                             )
 
                             LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.testTag("home_category_filter_rail")
                             ) {
                                 item(key = "cat_chip_all") {
+                                    val selectedAll = state.selectedHomeCategoryId == null
                                     FilterChip(
-                                        selected = state.selectedHomeCategoryId == null,
+                                        selected = selectedAll,
                                         onClick = { onSelectHomeCategory(null) },
                                         label = {
                                             Text(
                                                 text = s.allCategoriesChip,
-                                                style = MaterialTheme.typography.labelLarge
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.SemiBold
                                             )
                                         },
                                         colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = ext.brandTint,
-                                            selectedLabelColor = MaterialTheme.colorScheme.primary
+                                            containerColor = MaterialTheme.colorScheme.surface,
+                                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                            selectedLabelColor = Color.White
                                         ),
                                         border = FilterChipDefaults.filterChipBorder(
                                             enabled = true,
-                                            selected = state.selectedHomeCategoryId == null,
+                                            selected = selectedAll,
                                             borderColor = ext.border,
                                             selectedBorderColor = MaterialTheme.colorScheme.primary
                                         ),
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 48.dp)
+                                            .defaultMinSize(minHeight = 44.dp)
                                             .testTag("home_cat_chip_all")
                                     )
                                 }
@@ -486,13 +562,15 @@ fun HomeScreen(
                                         label = {
                                             Text(
                                                 text = cat.displayName(s.language),
-                                                style = MaterialTheme.typography.labelLarge
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                                             )
                                         },
                                         colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = ext.brandTint,
-                                            selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                            selectedLeadingIconColor = MaterialTheme.colorScheme.primary
+                                            containerColor = MaterialTheme.colorScheme.surface,
+                                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                            selectedLabelColor = Color.White,
+                                            selectedLeadingIconColor = Color.White
                                         ),
                                         border = FilterChipDefaults.filterChipBorder(
                                             enabled = true,
@@ -501,7 +579,7 @@ fun HomeScreen(
                                             selectedBorderColor = MaterialTheme.colorScheme.primary
                                         ),
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 48.dp)
+                                            .defaultMinSize(minHeight = 44.dp)
                                             .testTag("home_cat_chip_${cat.id}")
                                     )
                                 }
@@ -513,15 +591,16 @@ fun HomeScreen(
                                 sortOption = state.sortOption,
                                 filterState = state.filterState,
                                 onToggleLayout = onToggleLayout,
-                                onOpenSortFilterSheet = { showSortSheet = true }
+                                onOpenSortFilterSheet = { showSortSheet = true },
+                                horizontalPadding = 0.dp
                             )
                         }
                     }
 
                     if (filteredProducts.isEmpty()) {
-                        item(key = "plp_empty") {
+                        item(key = "plp_empty", span = { GridItemSpan(maxLineSpan) }) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 EmptyStatePanel(
@@ -545,51 +624,56 @@ fun HomeScreen(
                             }
                         }
                     } else {
-                        // Render category-based sections with bilingual headers + 2-column grid (or list)
+                        // Category-based sections with crisp bilingual headers + aligned LazyVerticalGrid cards
                         groupedByCategory.forEach { (category, catProducts) ->
                             val visibleItems = if (state.selectedHomeCategoryId == null && !isSearching) {
                                 catProducts.take(4)
                             } else {
                                 catProducts
                             }
-                            item(key = "cat_section_header_${category.id}") {
+
+                            item(
+                                key = "cat_section_header_${category.id}",
+                                span = { GridItemSpan(maxLineSpan) }
+                            ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(start = 16.dp, end = 8.dp, top = 6.dp),
+                                        .padding(top = 8.dp, bottom = 2.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(30.dp)
-                                                .clip(CircleShape)
-                                                .background(ext.brandSoft),
+                                                .size(34.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(ext.brandTint),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = categoryIconFor(category.iconKey),
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(16.dp)
+                                                modifier = Modifier.size(18.dp)
                                             )
                                         }
                                         Column {
                                             Text(
                                                 text = category.displayName(s.language),
                                                 style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onBackground
                                             )
                                             val secondaryCatLabel = if (s.language == AppLanguage.TA) category.nameEn else category.nameTa
                                             Text(
                                                 text = secondaryCatLabel,
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = ext.subtleText
+                                                color = ext.mutedText
                                             )
                                         }
                                     }
@@ -597,50 +681,34 @@ fun HomeScreen(
                                         onClick = { onOpenCategory(category.id) },
                                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                     ) {
-                                        Text(text = s.seeAll)
+                                        Text(text = s.seeAll, fontWeight = FontWeight.SemiBold)
+                                        Icon(
+                                            imageVector = Icons.Rounded.ChevronRight,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
                                     }
                                 }
                             }
 
-                            if (state.layoutMode == CatalogLayoutMode.LIST) {
-                                items(visibleItems, key = { "list_${category.id}_${it.id}" }) { product ->
-                                    ProductCard(
-                                        product = product,
-                                        qtyInBasket = qtyByProductId[product.id] ?: 0,
-                                        layoutMode = CatalogLayoutMode.LIST,
-                                        canOrder = state.canOrderNow,
-                                        onOpenDetail = { onOpenProductDetail(product.id) },
-                                        onAdd = { onAddProduct(product.id) },
-                                        onDecrement = { onDecrementProduct(product.id) },
-                                        modifier = Modifier.padding(horizontal = 16.dp)
+                            items(
+                                items = visibleItems,
+                                key = { "prod_${category.id}_${it.id}" },
+                                span = {
+                                    GridItemSpan(
+                                        if (state.layoutMode == CatalogLayoutMode.LIST) maxLineSpan else 1
                                     )
                                 }
-                            } else {
-                                val rows = visibleItems.chunked(2)
-                                items(rows, key = { pair -> "grid_${category.id}_${pair.joinToString("_") { it.id }}" }) { pair ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        pair.forEach { product ->
-                                            ProductCard(
-                                                product = product,
-                                                qtyInBasket = qtyByProductId[product.id] ?: 0,
-                                                layoutMode = CatalogLayoutMode.GRID,
-                                                canOrder = state.canOrderNow,
-                                                onOpenDetail = { onOpenProductDetail(product.id) },
-                                                onAdd = { onAddProduct(product.id) },
-                                                onDecrement = { onDecrementProduct(product.id) },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                        if (pair.size == 1) {
-                                            Spacer(modifier = Modifier.weight(1f))
-                                        }
-                                    }
-                                }
+                            ) { product ->
+                                ProductCard(
+                                    product = product,
+                                    qtyInBasket = qtyByProductId[product.id] ?: 0,
+                                    layoutMode = state.layoutMode,
+                                    canOrder = state.canOrderNow,
+                                    onOpenDetail = { onOpenProductDetail(product.id) },
+                                    onAdd = { onAddProduct(product.id) },
+                                    onDecrement = { onDecrementProduct(product.id) }
+                                )
                             }
                         }
                     }
@@ -660,24 +728,37 @@ fun HomeScreen(
 }
 
 @Composable
-private fun ShopStatusChip(settings: ShopSettings) {
+private fun ShopStatusChipOnDark(settings: ShopSettings) {
     val s = LocalStrings.current
     val ext = LocalAmmanColors.current
-    val (label, bg, fg) = when {
-        !settings.isOpenNow -> Triple(s.shopClosedBadge, ext.errorPanelBg, ext.errorPanelText)
-        settings.paused -> Triple(s.shopPausedBadge, ext.warningBg, ext.warningText)
-        else -> Triple(s.shopOpenBadge, ext.savingsBg, ext.savingsText)
+    val (label, dotColor, bgColor, textColor) = when {
+        !settings.isOpenNow -> Quadruple(s.shopClosedBadge, ext.errorPanelText, ext.errorPanelBg, ext.errorPanelText)
+        settings.paused -> Quadruple(s.shopPausedBadge, ext.warningStroke, ext.warningBg, ext.warningText)
+        else -> Quadruple(s.shopOpenBadge, Color(0xFF4ADE80), Color.White.copy(alpha = 0.16f), Color.White)
     }
-    Surface(shape = RoundedCornerShape(6.dp), color = bg) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = fg,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-        )
+    Surface(shape = RoundedCornerShape(20.dp), color = bgColor) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = textColor,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
+
+private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
 @Composable
 private fun TwoToneHighlightCard(
@@ -691,8 +772,9 @@ private fun TwoToneHighlightCard(
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = bgColor,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.14f)),
         modifier = Modifier
-            .widthIn(min = 196.dp, max = 240.dp)
+            .widthIn(min = 186.dp, max = 224.dp)
             .clickable(onClick = onClick)
     ) {
         Row(
@@ -703,8 +785,8 @@ private fun TwoToneHighlightCard(
             Box(
                 modifier = Modifier
                     .size(38.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.7f)),
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.White.copy(alpha = 0.85f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
@@ -713,6 +795,7 @@ private fun TwoToneHighlightCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
                     color = accentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -739,8 +822,9 @@ private fun OrderAgainCard(
     val previewNames = order.items.take(3).joinToString(", ") { it.displayName(s.language) }
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp,
         border = BorderStroke(1.dp, ext.brandStroke),
         modifier = Modifier
             .fillMaxWidth()
@@ -753,11 +837,29 @@ private fun OrderAgainCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ext.brandSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ShoppingBag,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = "${s.orderNumberPrefix}${order.id}",
                         style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
@@ -776,14 +878,15 @@ private fun OrderAgainCard(
             }
             Button(
                 onClick = onReorder,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
                     .testTag("home_reorder_btn_${order.id}")
             ) {
-                Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(text = s.reorderOneTap, maxLines = 1)
+                Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(text = s.reorderOneTap, maxLines = 1, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -798,23 +901,26 @@ private fun CategoryTileCompact(
     val s = LocalStrings.current
     val ext = LocalAmmanColors.current
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 1.dp,
         border = BorderStroke(1.dp, ext.border),
         modifier = modifier
-            .defaultMinSize(minHeight = 86.dp)
+            .height(94.dp)
             .clickable(onClick = onClick)
             .testTag("home_category_${category.id}")
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 6.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(ext.brandSoft),
                 contentAlignment = Alignment.Center
             ) {
@@ -822,12 +928,14 @@ private fun CategoryTileCompact(
                     imageVector = categoryIconFor(category.iconKey),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(21.dp)
                 )
             }
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = category.displayName(s.language),
                 style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 2,

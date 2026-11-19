@@ -24,6 +24,7 @@ interface AppStrings {
     // Navigation Tabs
     val navHome: String
     val navCategories: String
+    val navCart: String
     val navOrders: String
     val navAccount: String
 
@@ -243,7 +244,7 @@ interface AppStrings {
     val orderInstructionsLabel: String
     val fillContactPrompt: String
 
-    // Pay-Now UPI Handoff
+    // Pay-Now UPI Handoff & Dynamic QR Timer
     val upiHandoffTitle: String
     val upiExactAmountLabel: String
     val upiMerchantLabel: String
@@ -252,6 +253,25 @@ interface AppStrings {
     val upiCancelReturnBtn: String
     val upiNoScreenshotBanner: String
     val upiPendingShopConfirmation: String
+    val codChipCash: String
+    val codChipDoorstepUpi: String
+    val codChipCounterUpi: String
+    val codChipPosCards: String
+    val upiQrChipLiveQr: String
+    val upiQrChipTimer: String
+    val upiQrChipAnyApp: String
+    val upiQrSubtitle: String
+    val upiQrExpiresInFormat: String
+    val upiQrExpiringSoonFormat: String
+    val upiQrExpiredTitle: String
+    val upiQrExpiredBody: String
+    val upiQrRegenerateBtn: String
+    val upiQrCopyIdBtn: String
+    val upiQrCopiedMsg: String
+    val upiQrOpenAppBtn: String
+    val upiQrAppUnavailableMsg: String
+    val upiQrSupportedAppsLabel: String
+    val upiQrScanHint: String
 
     // Orders & Tracking
     val ordersTitle: String
@@ -400,6 +420,7 @@ object EnglishStrings : AppStrings {
 
     override val navHome = "Home"
     override val navCategories = "Categories"
+    override val navCart = "Cart"
     override val navOrders = "Orders"
     override val navAccount = "Account"
 
@@ -557,11 +578,11 @@ object EnglishStrings : AppStrings {
     override val deliveryInfoSection = "Delivery Details"
     override val paymentMethodSection = "Payment Method"
     override val paymentCodTitle = "Cash on Delivery (COD)"
-    override val paymentCodSub = "Pay cash to our rider when groceries arrive"
+    override val paymentCodSub = "Pay via Cash, UPI at doorstep, or POS card machine when groceries arrive"
     override val paymentUpiDoorTitle = "UPI at the Door (Pay after packing)"
     override val paymentUpiDoorSub = "Scan the QR on our rider's phone after weighing & packing"
-    override val paymentPayNowUpiTitle = "Pay Now via UPI"
-    override val paymentPayNowUpiSub = "Opens your UPI app with exact amount. Shop confirms payment."
+    override val paymentPayNowUpiTitle = "Pay with UPI (QR Code)"
+    override val paymentPayNowUpiSub = "Generates & opens a live UPI QR code with 5-min timer"
     override val noProofUploadNote = "No screenshot or payment proof upload needed."
     override val priceChangedAlertTitle = "Price changed since you added to basket"
     override val priceChangedAlertBody = "The shop updated prices for one or more items. Please review the new total below and confirm to continue."
@@ -575,7 +596,7 @@ object EnglishStrings : AppStrings {
     override val tooManyOpenOrdersBody = "Please wait for an active order to be delivered before placing another, or call the shop to add items."
     override val placeOrderBtn = "PLACE ORDER"
     override val placingOrderBtn = "Placing order..."
-    override val payAndPlaceOrderBtn = "PAY WITH UPI & PLACE ORDER"
+    override val payAndPlaceOrderBtn = "GENERATE UPI QR & PAY"
     override val duplicateSubmitProtected = "Order submission protected against double tap"
     override val cartAndCheckoutTitle = "Cart & Checkout"
     override val cartItemsSummaryTitle = "Your Cart (%d)"
@@ -602,8 +623,8 @@ object EnglishStrings : AppStrings {
     override val contactInstructionsLabel = "Delivery / Pickup Instructions (optional)"
     override val contactDeliveryInstructionsHint = "e.g., Call on arrival, leave at security gate"
     override val contactPickupInstructionsHint = "e.g., Pack in cloth bag, I will arrive by bike"
-    override val paymentCounterCashTitle = "Pay Cash at Counter"
-    override val paymentCounterCashSub = "Pay when you collect your groceries at the store"
+    override val paymentCounterCashTitle = "Pay at Counter (COD)"
+    override val paymentCounterCashSub = "Pay via Cash, Counter UPI, or POS card machine when collecting"
     override val paymentCounterUpiTitle = "UPI at Counter"
     override val paymentCounterUpiSub = "Scan our store UPI QR when collecting your order"
     override val orderFulfillmentLabel = "Fulfillment"
@@ -612,14 +633,33 @@ object EnglishStrings : AppStrings {
     override val orderInstructionsLabel = "Instructions"
     override val fillContactPrompt = "Enter your name and 10-digit mobile number to place order"
 
-    override val upiHandoffTitle = "Pay with UPI"
+    override val upiHandoffTitle = "Pay with UPI QR"
     override val upiExactAmountLabel = "Exact Amount to Pay"
     override val upiMerchantLabel = "Paying Sri Amman Stores"
     override val upiChooseAppTitle = "Select your UPI app"
     override val upiSimulateCompleteBtn = "I Completed UPI Payment"
     override val upiCancelReturnBtn = "Cancel & Choose Another Method"
-    override val upiNoScreenshotBanner = "Do not take or upload a screenshot. After paying, return here and the shop will confirm your payment."
+    override val upiNoScreenshotBanner = "Do not take or upload a screenshot. After paying, tap below and the shop will confirm your payment."
     override val upiPendingShopConfirmation = "Payment pending shop confirmation"
+    override val codChipCash = "Cash"
+    override val codChipDoorstepUpi = "UPI at Doorstep"
+    override val codChipCounterUpi = "Counter UPI"
+    override val codChipPosCards = "POS Machine (Cards)"
+    override val upiQrChipLiveQr = "Live QR Code"
+    override val upiQrChipTimer = "5 Min Timer"
+    override val upiQrChipAnyApp = "Any UPI App"
+    override val upiQrSubtitle = "Scan with GPay, PhonePe, Paytm, BHIM or any UPI app"
+    override val upiQrExpiresInFormat = "QR valid for %s"
+    override val upiQrExpiringSoonFormat = "Expiring soon • %s"
+    override val upiQrExpiredTitle = "QR Code Expired"
+    override val upiQrExpiredBody = "For your security, payment QR codes expire after 5 minutes. Generate a fresh QR code to pay."
+    override val upiQrRegenerateBtn = "Regenerate QR Code"
+    override val upiQrCopyIdBtn = "Copy UPI ID"
+    override val upiQrCopiedMsg = "UPI ID copied"
+    override val upiQrOpenAppBtn = "Open UPI App on This Phone"
+    override val upiQrAppUnavailableMsg = "No UPI app installed on this phone. Scan the QR code above from any UPI app."
+    override val upiQrSupportedAppsLabel = "Works with all UPI apps"
+    override val upiQrScanHint = "Exact amount is pre-filled automatically when scanned"
 
     override val ordersTitle = "My Orders"
     override val activeOrdersTab = "Active"
@@ -691,7 +731,7 @@ object EnglishStrings : AppStrings {
     override val weighedPolicyTitle = "Loose & Weighed Items"
     override val weighedPolicyBody = "Rice, dals, and loose staples are weighed at the store counter. Prices shown in the app are estimates; the final bill reflects actual counter weight."
     override val paymentPolicyTitle = "Payments"
-    override val paymentPolicyBody = "Pay with cash on delivery or scan our rider's UPI QR after packing. We never ask you to upload payment screenshots."
+    override val paymentPolicyBody = "COD accepts Cash, UPI at doorstep, or POS card machine. You can also pay instantly via live UPI QR code. We never ask for payment screenshots."
 
     override val offlineBannerTitle = "You are offline"
     override val offlineBannerBody = "You can browse the saved catalog, but placing orders is disabled until connection returns."
@@ -760,6 +800,7 @@ object TamilStrings : AppStrings {
 
     override val navHome = "முகப்பு"
     override val navCategories = "பிரிவுகள்"
+    override val navCart = "கூடை"
     override val navOrders = "ஆர்டர்கள்"
     override val navAccount = "கணக்கு"
 
@@ -917,11 +958,11 @@ object TamilStrings : AppStrings {
     override val deliveryInfoSection = "டெலிவரி விவரம்"
     override val paymentMethodSection = "பணம் செலுத்தும் முறை"
     override val paymentCodTitle = "பொருள் வரும்போது பணம் (COD)"
-    override val paymentCodSub = "டெலிவரி ஊழியரிடம் நேரடியாக பணம் செலுத்தவும்"
+    override val paymentCodSub = "ரொக்கம், வீட்டு வாசலில் UPI அல்லது POS கார்டு மெஷின் மூலம் செலுத்தலாம்"
     override val paymentUpiDoorTitle = "வீட்டு வாசலில் UPI (பேக் செய்த பிறகு)"
     override val paymentUpiDoorSub = "எடை & பேக்கிங் முடிந்த பின் ஊழியரின் போனில் QR ஸ்கேன் செய்க"
-    override val paymentPayNowUpiTitle = "இப்போதே UPI செலுத்து"
-    override val paymentPayNowUpiSub = "சரியான தொகையுடன் UPI செயலி திறக்கும். கடை உறுதிப்படுத்தும்."
+    override val paymentPayNowUpiTitle = "UPI மூலம் செலுத்து (QR குறியீடு)"
+    override val paymentPayNowUpiSub = "5 நிமிட கால அளவு கொண்ட நேரடி UPI QR குறியீட்டை உருவாக்கி திறக்கும்"
     override val noProofUploadNote = "ஸ்கிரீன்ஷாட் அல்லது ஆதாரம் பதிவேற்றத் தேவையில்லை."
     override val priceChangedAlertTitle = "கூடையில் சேர்த்த பிறகு விலை மாறியுள்ளது"
     override val priceChangedAlertBody = "சில பொருட்களின் விலை மாறியுள்ளது. புதிய மொத்தத்தை பார்த்து உறுதிப்படுத்தவும்."
@@ -935,7 +976,7 @@ object TamilStrings : AppStrings {
     override val tooManyOpenOrdersBody = "தற்போதைய ஆர்டர் டெலிவரி ஆகும் வரை காத்திருக்கவும் அல்லது கடைக்கு அழைக்கவும்."
     override val placeOrderBtn = "ஆர்டர் செய்"
     override val placingOrderBtn = "ஆர்டர் பதிவாகிறது..."
-    override val payAndPlaceOrderBtn = "UPI செலுத்தி ஆர்டர் செய்"
+    override val payAndPlaceOrderBtn = "UPI QR உருவாக்கி செலுத்து"
     override val duplicateSubmitProtected = "இருமுறை தட்டினாலும் ஒரு ஆர்டர் மட்டுமே பதிவாகும்"
     override val cartAndCheckoutTitle = "கூடை & ஆர்டர் உறுதி"
     override val cartItemsSummaryTitle = "உங்கள் கூடை (%d)"
@@ -962,8 +1003,8 @@ object TamilStrings : AppStrings {
     override val contactInstructionsLabel = "டெலிவரி / பிக்கப் குறிப்பு (விருப்பம்)"
     override val contactDeliveryInstructionsHint = "உதா: வந்தவுடன் அழைக்கவும், கேட்டில் வைக்கவும்"
     override val contactPickupInstructionsHint = "உதா: துணிப் பையில் கட்டவும், நேரில் வந்து வாங்குவேன்"
-    override val paymentCounterCashTitle = "கடையில் பணம் செலுத்தவும்"
-    override val paymentCounterCashSub = "பொருட்களைப் பெறும்போது கவுண்டரில் பணம் செலுத்தவும்"
+    override val paymentCounterCashTitle = "கடையில் பணம் செலுத்தவும் (COD)"
+    override val paymentCounterCashSub = "ரொக்கம், கவுண்டர் UPI அல்லது POS கார்டு மெஷின் மூலம் செலுத்தலாம்"
     override val paymentCounterUpiTitle = "கடையில் UPI செலுத்தவும்"
     override val paymentCounterUpiSub = "பொருட்களைப் பெறும்போது கடையின் UPI QR ஸ்கேன் செய்க"
     override val orderFulfillmentLabel = "பெறும் முறை"
@@ -972,14 +1013,33 @@ object TamilStrings : AppStrings {
     override val orderInstructionsLabel = "குறிப்பு"
     override val fillContactPrompt = "ஆர்டர் செய்ய உங்கள் பெயர் & 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்"
 
-    override val upiHandoffTitle = "UPI மூலம் செலுத்துக"
+    override val upiHandoffTitle = "UPI QR மூலம் செலுத்துக"
     override val upiExactAmountLabel = "செலுத்த வேண்டிய சரியான தொகை"
     override val upiMerchantLabel = "பெறுநர்: ஸ்ரீ அம்மன் ஸ்டோர்ஸ்"
     override val upiChooseAppTitle = "உங்கள் UPI செயலியைத் தேர்ந்தெடு"
     override val upiSimulateCompleteBtn = "UPI பணம் செலுத்திவிட்டேன்"
     override val upiCancelReturnBtn = "ரத்து செய்து வேறு முறை தேர்ந்தெடு"
-    override val upiNoScreenshotBanner = "ஸ்கிரீன்ஷாட் எடுக்கவோ அனுப்பவோ தேவையில்லை. பணம் செலுத்திய பின் இங்கு திரும்புங்கள்; கடை உறுதிப்படுத்தும்."
+    override val upiNoScreenshotBanner = "ஸ்கிரீன்ஷாட் எடுக்கவோ அனுப்பவோ தேவையில்லை. பணம் செலுத்திய பின் கீழே தட்டவும்; கடை உறுதிப்படுத்தும்."
     override val upiPendingShopConfirmation = "கடை உறுதிப்படுத்தலுக்காக காத்திருக்கிறது"
+    override val codChipCash = "ரொக்கம்"
+    override val codChipDoorstepUpi = "வாசலில் UPI"
+    override val codChipCounterUpi = "கவுண்டர் UPI"
+    override val codChipPosCards = "POS கார்டு மெஷின்"
+    override val upiQrChipLiveQr = "நேரடி QR"
+    override val upiQrChipTimer = "5 நிமிட நேரம்"
+    override val upiQrChipAnyApp = "எந்த UPI செயலியும்"
+    override val upiQrSubtitle = "GPay, PhonePe, Paytm, BHIM அல்லது எந்த UPI செயலியிலும் ஸ்கேன் செய்க"
+    override val upiQrExpiresInFormat = "QR செல்லுபடியாகும் நேரம்: %s"
+    override val upiQrExpiringSoonFormat = "விரைவில் முடியும் • %s"
+    override val upiQrExpiredTitle = "QR குறியீடு காலாவதியானது"
+    override val upiQrExpiredBody = "பாதுகாப்புக்காக UPI QR குறியீடுகள் 5 நிமிடங்களில் காலாவதியாகும். தொடர புதிய QR உருவாக்கவும்."
+    override val upiQrRegenerateBtn = "புதிய QR உருவாக்கு"
+    override val upiQrCopyIdBtn = "UPI ID நகலெடு"
+    override val upiQrCopiedMsg = "UPI ID நகலெடுக்கப்பட்டது"
+    override val upiQrOpenAppBtn = "இந்த போனில் UPI செயலி திற"
+    override val upiQrAppUnavailableMsg = "இந்த போனில் UPI செயலி இல்லை. மேலே உள்ள QR குறியீட்டை எந்த UPI செயலியிலும் ஸ்கேன் செய்க."
+    override val upiQrSupportedAppsLabel = "அனைத்து UPI செயலிகளிலும் செயல்படும்"
+    override val upiQrScanHint = "ஸ்கேன் செய்ததும் சரியான தொகை தானாகவே நிரப்பப்படும்"
 
     override val ordersTitle = "என் ஆர்டர்கள்"
     override val activeOrdersTab = "நடப்பு"
@@ -1051,7 +1111,7 @@ object TamilStrings : AppStrings {
     override val weighedPolicyTitle = "எடை போடும் பொருட்கள்"
     override val weighedPolicyBody = "அரிசி, பருப்பு போன்ற எடை பொருட்கள் கடையில் எடை போடப்படும். செயலியில் காட்டும் விலை மதிப்பீடு மட்டுமே; எடை போட்ட பின் இறுதி பில் வரும்."
     override val paymentPolicyTitle = "பணம் செலுத்துதல்"
-    override val paymentPolicyBody = "டெலிவரியில் பணம் அல்லது ஊழியரின் UPI QR ஸ்கேன் மூலம் செலுத்தலாம். ஸ்கிரீன்ஷாட் பதிவேற்றம் எப்போதும் கேட்கப்படாது."
+    override val paymentPolicyBody = "COD முறையில் ரொக்கம், வீட்டு வாசலில் UPI அல்லது POS கார்டு மெஷின் மூலம் செலுத்தலாம். அல்லது நேரடி UPI QR மூலமும் செலுத்தலாம். ஸ்கிரீன்ஷாட் கேட்கப்படாது."
 
     override val offlineBannerTitle = "இணைய இணைப்பு இல்லை"
     override val offlineBannerBody = "சேமித்த பொருட்களைப் பார்க்கலாம், ஆனால் இணையம் வரும் வரை ஆர்டர் செய்ய முடியாது."

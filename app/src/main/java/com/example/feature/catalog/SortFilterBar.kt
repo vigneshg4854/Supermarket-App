@@ -29,7 +29,8 @@ fun PlpControlsRow(
     filterState: ProductFilterState,
     onToggleLayout: () -> Unit,
     onOpenSortFilterSheet: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 16.dp
 ) {
     val s = LocalStrings.current
     val ext = LocalAmmanColors.current
@@ -37,7 +38,7 @@ fun PlpControlsRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = horizontalPadding, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {

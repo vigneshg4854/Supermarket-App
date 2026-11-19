@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.dp
 
 @Immutable
 data class AmmanExtendedColors(
+    val headerStart: Color = BrandBlueDark,
+    val headerEnd: Color = BrandBlue,
     val brandTint: Color = BrandBlueTint,
     val brandSoft: Color = BrandBlueSoft,
     val brandStroke: Color = BrandBlueStroke,
