@@ -124,6 +124,28 @@ interface AppStrings {
     val promoCardReorderSub: String
     val promoCardLooseTitle: String
     val promoCardLooseSub: String
+    val adBestOfferBadge: String
+    val adBestOfferKicker: String
+    val adBestOfferHeadlineFormat: String
+    val adBestOfferFallbackHeadline: String
+    val adBestOfferSub: String
+    val adShopNowCta: String
+    val adLooseBadge: String
+    val adLooseKicker: String
+    val adLooseHeadline: String
+    val adLooseSub: String
+    val adDeliveryBadge: String
+    val adDeliveryKicker: String
+    val adDeliveryHeadlineFree: String
+    val adDeliveryHeadlinePaid: String
+    val adDeliverySub: String
+    val adReorderBadge: String
+    val adReorderKicker: String
+    val adReorderHeadline: String
+    val adReorderSub: String
+    val adMidComboBadge: String
+    val adMidComboTitle: String
+    val adMidComboSub: String
 
     // Product Card & Detail
     val addBtn: String
@@ -517,6 +539,28 @@ object EnglishStrings : AppStrings {
     override val promoCardReorderSub = "Reorder last basket"
     override val promoCardLooseTitle = "Fresh Loose Items"
     override val promoCardLooseSub = "Weighed fresh at counter"
+    override val adBestOfferBadge = "BEST OFFER"
+    override val adBestOfferKicker = "GET UP TO"
+    override val adBestOfferHeadlineFormat = "%d%% OFF!"
+    override val adBestOfferFallbackHeadline = "DAILY DEALS!"
+    override val adBestOfferSub = "Below MRP on essentials"
+    override val adShopNowCta = "Shop now"
+    override val adLooseBadge = "FRESH WEIGHED"
+    override val adLooseKicker = "STRAIGHT FROM COUNTER"
+    override val adLooseHeadline = "RICE & DALS"
+    override val adLooseSub = "Loose packs in 250g steps"
+    override val adDeliveryBadge = "NO EXTRA FEE"
+    override val adDeliveryKicker = "OWN SHOP RIDERS"
+    override val adDeliveryHeadlineFree = "FREE DELIVERY"
+    override val adDeliveryHeadlinePaid = "FAST DELIVERY"
+    override val adDeliverySub = "COD, Doorstep UPI & QR Pay"
+    override val adReorderBadge = "QUICK REPEAT"
+    override val adReorderKicker = "SAVE TIME TODAY"
+    override val adReorderHeadline = "ORDER AGAIN"
+    override val adReorderSub = "Repeat your last basket in 1 tap"
+    override val adMidComboBadge = "KITCHEN SPECIAL"
+    override val adMidComboTitle = "Spices, Oils & Masala Deals"
+    override val adMidComboSub = "Stock up your pantry & save below MRP"
 
     override val addBtn = "ADD"
     override val addToCartBtn = "ADD TO CART"
@@ -897,6 +941,28 @@ object TamilStrings : AppStrings {
     override val promoCardReorderSub = "கடந்த பட்டியலை மீண்டும் வாங்கு"
     override val promoCardLooseTitle = "புதிய எடை பொருட்கள்"
     override val promoCardLooseSub = "கடையில் எடை போட்டு தருவோம்"
+    override val adBestOfferBadge = "சிறந்த சலுகை"
+    override val adBestOfferKicker = "அதிகபட்சம்"
+    override val adBestOfferHeadlineFormat = "%d%% தள்ளுபடி!"
+    override val adBestOfferFallbackHeadline = "தினசரி சலுகை!"
+    override val adBestOfferSub = "MRP விட குறைந்த விலை"
+    override val adShopNowCta = "வாங்க"
+    override val adLooseBadge = "புதிய எடை"
+    override val adLooseKicker = "கடை கவுண்டரிலிருந்து"
+    override val adLooseHeadline = "அரிசி & பருப்பு"
+    override val adLooseSub = "250கி முதல் விருப்ப எடையில்"
+    override val adDeliveryBadge = "கட்டணம் இல்லை"
+    override val adDeliveryKicker = "கடை ஊழியர் சேவை"
+    override val adDeliveryHeadlineFree = "இலவச டெலிவரி"
+    override val adDeliveryHeadlinePaid = "விரைவு டெலிவரி"
+    override val adDeliverySub = "COD, வாசல் UPI & QR வசதி"
+    override val adReorderBadge = "விரைவு மறுஆர்டர்"
+    override val adReorderKicker = "நேரத்தை சேமிக்க"
+    override val adReorderHeadline = "மீண்டும் ஆர்டர்"
+    override val adReorderSub = "கடந்த பட்டியலை ஒரே தட்டில் சேர்"
+    override val adMidComboBadge = "சமையல் சிறப்பு"
+    override val adMidComboTitle = "மசாலா & எண்ணெய் சலுகைகள்"
+    override val adMidComboSub = "அன்றாட சமையல் பொருட்களில் சேமிப்பு"
 
     override val addBtn = "சேர்"
     override val addToCartBtn = "கூடையில் சேர்"

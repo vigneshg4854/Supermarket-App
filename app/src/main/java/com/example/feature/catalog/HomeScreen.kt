@@ -93,6 +93,10 @@ fun HomeScreen(
         state.categories.filter { it.id in catIds }
     }
 
+    val maxDiscountPercent = remember(state.listedProducts) {
+        state.listedProducts.mapNotNull { it.discountPercent }.maxOrNull() ?: 0
+    }
+
     val groupedByCategory = remember(filteredProducts, state.categories, state.selectedHomeCategoryId) {
         val byCatId = filteredProducts.groupBy { it.categoryId }
         state.categories.mapNotNull { cat ->
@@ -396,44 +400,25 @@ fun HomeScreen(
                             }
                         }
 
-                        // 1. Refined Horizontal Store Highlights
-                        item(key = "promo_cards", span = { GridItemSpan(maxLineSpan) }) {
-                            LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                item {
-                                    TwoToneHighlightCard(
-                                        icon = Icons.Rounded.TwoWheeler,
-                                        title = s.promoCardFreeTitle,
-                                        subtitle = s.promoCardFreeSub,
-                                        bgColor = ext.brandTint,
-                                        accentColor = MaterialTheme.colorScheme.primary,
-                                        onClick = onOpenAddressPicker
+                        // 1. Reference-Inspired Promotional Ad Banner Carousel
+                        item(key = "promo_ad_carousel", span = { GridItemSpan(maxLineSpan) }) {
+                            HomePromoAdCarousel(
+                                maxDiscountPercent = maxDiscountPercent,
+                                shopSettings = state.shopSettings,
+                                hasPastDeliveredOrders = pastDeliveredOrders.isNotEmpty(),
+                                onShopDeals = {
+                                    onSelectHomeCategory(null)
+                                    onApplySortFilter(
+                                        state.sortOption,
+                                        state.filterState.copy(offersOnly = true)
                                     )
+                                },
+                                onOpenLooseStaples = { onOpenCategory("c_rice") },
+                                onOpenDeliveryLocation = onOpenAddressPicker,
+                                onReorderLastOrder = {
+                                    pastDeliveredOrders.firstOrNull()?.let { onReorderOrder(it.id) }
                                 }
-                                if (pastDeliveredOrders.isNotEmpty()) {
-                                    item {
-                                        TwoToneHighlightCard(
-                                            icon = Icons.Rounded.Replay,
-                                            title = s.promoCardReorderTitle,
-                                            subtitle = s.promoCardReorderSub,
-                                            bgColor = ext.warmPromoBg,
-                                            accentColor = ext.warmPromoText,
-                                            onClick = { onReorderOrder(pastDeliveredOrders.first().id) }
-                                        )
-                                    }
-                                }
-                                item {
-                                    TwoToneHighlightCard(
-                                        icon = Icons.Rounded.Scale,
-                                        title = s.promoCardLooseTitle,
-                                        subtitle = s.promoCardLooseSub,
-                                        bgColor = ext.savingsBg,
-                                        accentColor = ext.savingsText,
-                                        onClick = { onOpenCategory("c_rice") }
-                                    )
-                                }
-                            }
+                            )
                         }
 
                         // 2. "Order Again" Shelf (1-Tap Reorder)
@@ -625,7 +610,7 @@ fun HomeScreen(
                         }
                     } else {
                         // Category-based sections with crisp bilingual headers + aligned LazyVerticalGrid cards
-                        groupedByCategory.forEach { (category, catProducts) ->
+                        groupedByCategory.forEachIndexed { catIndex, (category, catProducts) ->
                             val visibleItems = if (state.selectedHomeCategoryId == null && !isSearching) {
                                 catProducts.take(4)
                             } else {
@@ -710,6 +695,19 @@ fun HomeScreen(
                                     onDecrement = { onDecrementProduct(product.id) }
                                 )
                             }
+
+                            // In-feed Kitchen Special ad banner after the 2nd category section
+                            if (catIndex == 1 && !isSearching && state.selectedHomeCategoryId == null) {
+                                item(
+                                    key = "mid_feed_promo_ad",
+                                    span = { GridItemSpan(maxLineSpan) }
+                                ) {
+                                    MidFeedPromoAdBanner(
+                                        onClick = { onOpenCategory("c_spices") },
+                                        modifier = Modifier.padding(top = 6.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -759,58 +757,6 @@ private fun ShopStatusChipOnDark(settings: ShopSettings) {
 }
 
 private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
-
-@Composable
-private fun TwoToneHighlightCard(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    bgColor: Color,
-    accentColor: Color,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = bgColor,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.14f)),
-        modifier = Modifier
-            .widthIn(min = 186.dp, max = 224.dp)
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.85f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = accentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = accentColor.copy(alpha = 0.85f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun OrderAgainCard(
